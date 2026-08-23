@@ -85,6 +85,16 @@ let webpackConfig = {
     },
     configure: (webpackConfig) => {
 
+      // InsForge SDK has a Node-only `import("crypto")` fallback; the browser
+      // uses globalThis.crypto, so stub the Node module for webpack 5.
+      webpackConfig.resolve = webpackConfig.resolve || {};
+      webpackConfig.resolve.fallback = {
+        ...(webpackConfig.resolve.fallback || {}),
+        crypto: false,
+        stream: false,
+        vm: false,
+      };
+
       // Add ignored patterns to reduce watched directories
         webpackConfig.watchOptions = {
           ...webpackConfig.watchOptions,

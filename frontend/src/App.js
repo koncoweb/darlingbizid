@@ -1,6 +1,7 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
+import { AuthProvider } from "@/context/AuthContext";
 import { BottomNav } from "@/components/BottomNav";
 import Beranda from "@/pages/Beranda";
 import Stok from "@/pages/Stok";
@@ -20,18 +21,20 @@ const VendorLayout = ({ children }) => (
 function App() {
   return (
     <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<VendorLayout><Beranda /></VendorLayout>} />
-          <Route path="/stok" element={<VendorLayout><Stok /></VendorLayout>} />
-          <Route path="/kasir" element={<VendorLayout><Kasir /></VendorLayout>} />
-          <Route path="/keuangan" element={<VendorLayout><Keuangan /></VendorLayout>} />
-          <Route path="/profil" element={<VendorLayout><Profil /></VendorLayout>} />
-          <Route path="/pembeli" element={<PembeliMap />} />
-          <Route path="/pembeli/panggil/:id" element={<SummonTracking />} />
-        </Routes>
-        <Toaster position="top-center" richColors />
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<VendorLayout><Beranda /></VendorLayout>} />
+            <Route path="/stok" element={<VendorLayout><Stok /></VendorLayout>} />
+            <Route path="/kasir" element={<VendorLayout><Kasir /></VendorLayout>} />
+            <Route path="/keuangan" element={<VendorLayout><Keuangan /></VendorLayout>} />
+            <Route path="/profil" element={<VendorLayout><Profil /></VendorLayout>} />
+            <Route path="/pembeli" element={<PembeliMap />} />
+            <Route path="/pembeli/panggil/:id" element={<SummonTracking />} />
+          </Routes>
+          <Toaster position="top-center" richColors />
+        </BrowserRouter>
+      </AuthProvider>
     </div>
   );
 }

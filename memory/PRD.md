@@ -44,3 +44,17 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 
 ## Next Tasks
 - Build buyer-facing nearby-vendors map screen when requested.
+
+## InsForge Integration (Phase 1 — 2026-06)
+- Backend asli pengguna = **InsForge** (Postgres + RLS + Auth). Frontend React sekarang bicara LANGSUNG ke InsForge via `@insforge/sdk` (retire FastAPI/Mongo untuk sisi pembeli).
+- CLI + skills terpasang & linked ke project "Darling" (`https://f9erf4m8.ap-southeast.insforge.app`). Env di `frontend/.env` (REACT_APP_INSFORGE_URL/ANON_KEY). craco: `resolve.fallback.crypto=false` untuk SDK.
+- **Auth**: email/password + Google OAuth (redirect URLs sudah di-allowlist via `insforge.toml`). `AuthProvider`/`useAuth` + `AuthSheet` (login/daftar/Google). Email verification OFF.
+- **Sisi Pembeli pindah ke data asli**: `/pembeli` membaca tabel `pedagang` (+ min harga dari `menu`), jarak dihitung haversine di client. Detail menampilkan `menu` per pedagang. "Panggil Pedagang" → insert ke `panggilan` (RLS: pembeli_id=auth.uid(); hanya keliling+is_online). Tracking `/pembeli/panggil/:id` membaca `panggilan` (embed `pedagang`) + poll status.
+- Skema InsForge (14 tabel): profiles, pedagang, menu, lokasi_darmaji, paket_borong_gerobak(+menu), pesanan_darmaji(+item_pesanan), panggilan, ulasan(+trigger rating), video_promo, follows, video_likes.
+- Test buyer: buyer.test@darling.app / darling123. Vendor keliling+online satu-satunya di data: "Cilok Goreng Mas 83".
+
+## Roadmap berikutnya (sesuai arahan user)
+1. ✅ Sisi Pembeli: peta + cari + panggil (InsForge)  ← selesai
+2. ⏭ Sisi Pedagang (InsForge): profil lapak + menu + terima panggilan/pesanan; gabungkan fitur app pedagang lama (Stok/BoM/Kasir/Keuangan)
+3. ⏭ Paket Borong per lokasi sekolah/kampus (`paket_borong_gerobak`)
+4. ⏭ Video Promo ala TikTok (`video_promo`)

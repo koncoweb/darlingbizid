@@ -1,10 +1,22 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { GoogleMap, Marker, Polyline, useJsApiLoader } from "@react-google-maps/api";
-import { toast } from "sonner";
-import { Star, Phone, X, CheckCircle, Truck } from "@phosphor-icons/react";
-import { api, GMAPS_KEY, onImgError } from "@/lib/data";
+import { Star, X, CheckCircle, Truck, ForkKnife } from "@phosphor-icons/react";
+import { GMAPS_KEY, onImgError } from "@/lib/data";
+import { insforge } from "@/lib/insforge";
 import { MAP_STYLE, vendorIcon, buyerIcon } from "@/pembeli/mapHelpers";
+
+const STATUS = {
+  menunggu: { label: "Menunggu konfirmasi pedagang...", stage: "wait" },
+  diterima: { label: "Pedagang menerima panggilanmu 🎉", stage: "go" },
+  menuju: { label: "Pedagang sedang menuju lokasimu", stage: "go" },
+  otw: { label: "Pedagang sedang menuju lokasimu", stage: "go" },
+  tiba: { label: "Pedagang telah tiba di lokasimu!", stage: "done" },
+  sampai: { label: "Pedagang telah tiba di lokasimu!", stage: "done" },
+  selesai: { label: "Panggilan selesai. Terima kasih!", stage: "done" },
+  ditolak: { label: "Panggilan ditolak pedagang", stage: "cancel" },
+  batal: { label: "Panggilan dibatalkan", stage: "cancel" },
+};
 
 export default function SummonTracking() {
   const { id } = useParams();
@@ -12,61 +24,50 @@ export default function SummonTracking() {
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: GMAPS_KEY });
 
   const { data, isError } = useQuery({
-    queryKey: ["summon", id],
-    queryFn: async () => (await api.get(`/summons/${id}`)).data,
-    refetchInterval: (q) => (q.state.data ? 2000 : false),
+    queryKey: ["panggilan", id],
+    queryFn: async () => {
+      const { data, error } = await insforge.database
+        .from("panggilan")
+        .select("id, status, lat_pembeli, lng_pembeli, catatan, created_at, pedagang:pedagang_id(id, nama_lapak, jenis, kategori, foto_url, latitude, longitude, rating, total_ulasan, is_online)")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: (q) => (q.state.data ? 4000 : false),
     retry: false,
   });
 
-  if (isError) {
+  if (isError || (data === null)) {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-4 p-8 text-center" data-testid="summon-error">
         <div className="text-lg font-semibold font-display">Panggilan tidak ditemukan</div>
-        <p className="text-sm text-muted-foreground">Panggilan mungkin sudah kedaluwarsa atau tidak valid.</p>
-        <button data-testid="summon-error-back" onClick={() => navigate("/pembeli")} className="h-12 px-6 rounded-2xl bg-primary text-white font-bold active:scale-95 transition-transform">
-          Kembali ke Peta
-        </button>
+        <p className="text-sm text-muted-foreground">Panggilan mungkin sudah kedaluwarsa atau tidak dapat diakses.</p>
+        <button data-testid="summon-error-back" onClick={() => navigate("/pembeli")} className="h-12 px-6 rounded-2xl bg-primary text-white font-bold active:scale-95 transition-transform">Kembali ke Peta</button>
       </div>
     );
   }
+  if (!data) return <div className="h-screen flex items-center justify-center text-muted-foreground">Memuat panggilan...</div>;
 
-  if (!data || !data.vendor) {
-    return <div className="h-screen flex items-center justify-center text-muted-foreground">Memuat panggilan...</div>;
-  }
-
-  const vendor = data.vendor;
-  const status = data.status || {};
-  const buyer = { lat: data.buyer_lat, lng: data.buyer_lng };
-  const origin = { lat: vendor.lat, lng: vendor.lng };
-  const p = status.stage === "tiba" ? 1 : status.progress || 0;
-  const vendorPos = {
-    lat: origin.lat + (buyer.lat - origin.lat) * p,
-    lng: origin.lng + (buyer.lng - origin.lng) * p,
-  };
-  const center = { lat: (buyer.lat + vendorPos.lat) / 2, lng: (buyer.lng + vendorPos.lng) / 2 };
-  const arrived = status.stage === "tiba";
-  const cancelled = status.stage === "batal";
-
-  const cancel = async () => {
-    if (!window.confirm("Batalkan panggilan?")) return;
-    await api.post(`/summons/${id}/cancel`);
-    toast.success("Panggilan dibatalkan");
-    navigate("/pembeli");
-  };
+  const vendor = data.pedagang || {};
+  const st = STATUS[(data.status || "menunggu").toLowerCase()] || { label: data.status, stage: "wait" };
+  const buyer = { lat: data.lat_pembeli, lng: data.lng_pembeli };
+  const vPos = { lat: vendor.latitude, lng: vendor.longitude };
+  const hasCoords = buyer.lat != null && vPos.lat != null;
+  const center = hasCoords ? { lat: (buyer.lat + vPos.lat) / 2, lng: (buyer.lng + vPos.lng) / 2 } : buyer;
+  const done = st.stage === "done";
+  const cancelled = st.stage === "cancel";
+  const vObj = { type: vendor.jenis, is_online: vendor.is_online };
 
   return (
     <div className="relative h-screen w-full max-w-md mx-auto bg-background overflow-hidden">
       <div className="absolute inset-0">
-        {isLoaded && (
-          <GoogleMap
-            mapContainerStyle={{ width: "100%", height: "100%" }}
-            center={center}
-            zoom={16}
-            options={{ disableDefaultUI: true, styles: MAP_STYLE, gestureHandling: "greedy", clickableIcons: false }}
-          >
-            <Polyline path={[vendorPos, buyer]} options={{ strokeColor: "#FF6B00", strokeWeight: 4, strokeOpacity: 0.7 }} />
+        {isLoaded && hasCoords && (
+          <GoogleMap mapContainerStyle={{ width: "100%", height: "100%" }} center={center} zoom={14}
+            options={{ disableDefaultUI: true, styles: MAP_STYLE, gestureHandling: "greedy", clickableIcons: false }}>
+            <Polyline path={[vPos, buyer]} options={{ strokeColor: "#FF6B00", strokeWeight: 4, strokeOpacity: 0.6 }} />
             <Marker position={buyer} icon={buyerIcon()} zIndex={999} />
-            <Marker position={vendorPos} icon={vendorIcon(vendor)} />
+            <Marker position={vPos} icon={vendorIcon(vObj)} />
           </GoogleMap>
         )}
       </div>
@@ -77,53 +78,29 @@ export default function SummonTracking() {
         </button>
       </div>
 
-      {/* Status card */}
       <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-4px_24px_rgba(0,0,0,0.1)] p-5" data-testid="summon-status-card">
         <div className="flex items-center gap-2">
-          {arrived ? <CheckCircle size={22} weight="fill" className="text-secondary" /> : <Truck size={22} weight="fill" className="text-primary animate-pulse" />}
-          <span className="font-bold font-display text-lg" data-testid="summon-status-label">{status.label}</span>
+          {done ? <CheckCircle size={22} weight="fill" className="text-secondary" /> : <Truck size={22} weight="fill" className={`text-primary ${st.stage === "wait" ? "animate-pulse" : ""}`} />}
+          <span className="font-bold font-display text-lg" data-testid="summon-status-label">{st.label}</span>
         </div>
-
-        {!arrived && !cancelled && (
-          <div className="mt-3">
-            <div className="h-2 rounded-full bg-muted overflow-hidden">
-              <div className="h-full bg-primary transition-all duration-1000" style={{ width: `${Math.max(3, p * 100)}%` }} />
-            </div>
-            <div className="mt-1.5 text-sm text-muted-foreground">
-              Perkiraan tiba dalam <span className="font-semibold text-primary">{status.eta_remaining_min} menit</span>
-            </div>
-          </div>
-        )}
+        {st.stage === "wait" && <p className="mt-2 text-sm text-muted-foreground">Pedagang akan segera menerima panggilanmu. Tetap di halaman ini.</p>}
 
         <div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
           <div className="h-14 w-14 rounded-2xl overflow-hidden bg-muted flex-shrink-0">
-            <img src={vendor.photo_url} onError={onImgError} alt={vendor.name} className="h-full w-full object-cover" />
+            {vendor.foto_url ? <img src={vendor.foto_url} onError={onImgError} alt={vendor.nama_lapak} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-primary/10 flex items-center justify-center"><ForkKnife size={22} className="text-primary" /></div>}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold truncate">{vendor.name}</div>
-            <div className="text-xs text-muted-foreground">{vendor.category}</div>
+            <div className="font-semibold truncate">{vendor.nama_lapak}</div>
+            <div className="text-xs text-muted-foreground capitalize">{vendor.kategori} · {vendor.jenis}</div>
             <div className="flex items-center gap-2 text-xs mt-0.5">
-              <span className="flex items-center gap-1 text-amber-500 font-semibold"><Star size={12} weight="fill" />{vendor.rating}</span>
+              <span className="flex items-center gap-1 text-amber-500 font-semibold"><Star size={12} weight="fill" />{Number(vendor.rating || 0).toFixed(1)}</span>
             </div>
           </div>
-          <a href={`tel:${vendor.phone}`} data-testid="tracking-call-btn" className="h-11 w-11 rounded-full bg-secondary text-white flex items-center justify-center active:scale-90 transition-transform">
-            <Phone size={20} weight="fill" />
-          </a>
         </div>
 
-        {arrived ? (
-          <button data-testid="finish-summon-btn" onClick={() => navigate("/pembeli")} className="mt-4 w-full h-13 min-h-[52px] rounded-2xl bg-secondary text-white font-bold active:scale-95 transition-transform">
-            Selesai
-          </button>
-        ) : !cancelled ? (
-          <button data-testid="cancel-summon-btn" onClick={cancel} className="mt-4 w-full h-12 rounded-2xl border border-destructive/40 text-destructive font-semibold active:scale-95 transition-transform">
-            Batalkan Panggilan
-          </button>
-        ) : (
-          <button onClick={() => navigate("/pembeli")} className="mt-4 w-full h-12 rounded-2xl bg-muted font-semibold active:scale-95">
-            Kembali
-          </button>
-        )}
+        <button data-testid="tracking-done-btn" onClick={() => navigate("/pembeli")} className={`mt-4 w-full h-13 min-h-[52px] rounded-2xl font-bold active:scale-95 transition-transform ${done ? "bg-secondary text-white" : cancelled ? "bg-muted" : "border border-border"}`}>
+          {done ? "Selesai" : cancelled ? "Kembali" : "Kembali ke Peta"}
+        </button>
       </div>
     </div>
   );
