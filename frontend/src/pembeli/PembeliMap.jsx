@@ -129,6 +129,10 @@ export default function PembeliMap() {
               <f.icon size={15} weight="bold" /> {f.label}
             </button>
           ))}
+          <button data-testid="pedagang-panel-entry" onClick={() => navigate("/pedagang")}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 h-9 text-sm font-semibold shadow-sm bg-foreground text-white active:scale-95 transition-transform">
+            <Storefront size={15} weight="bold" /> Saya Pedagang
+          </button>
         </div>
       </div>
 

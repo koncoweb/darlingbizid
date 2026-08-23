@@ -55,9 +55,18 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 
 ## Roadmap berikutnya (sesuai arahan user)
 1. ✅ Sisi Pembeli: peta + cari + panggil (InsForge)  ← selesai
-2. ⏭ Sisi Pedagang (InsForge): profil lapak + menu + terima panggilan/pesanan; gabungkan fitur app pedagang lama (Stok/BoM/Kasir/Keuangan)
+2. ✅ Sisi Pedagang (InsForge): Panel `/pedagang` — kelola menu, terima panggilan, konfirmasi pesanan patungan, profil lapak + buka/tutup (is_online). Legacy Kasir/Stok/BoM/Keuangan belum digabung.
 3. ✅ Paket Borong per lokasi sekolah/kampus (`paket_borong_gerobak`) — buyer bisa "Ikut Patungan"
 4. ⏭ Video Promo ala TikTok (`video_promo`)
+
+## Panel Pedagang (Fase — 2026-06)
+- Rute `/pedagang` (`pedagang/PedagangPanel.jsx`). Gate login (AuthSheet). Jika user belum punya baris `pedagang` → onboarding "Buka Lapak" (insert `pedagang` owner + set `profiles.role='pedagang'`).
+- Tab **Panggilan** (`PanggilanTab`): baca `panggilan` where pedagang_id=mine (poll 5s), aksi status menunggu→diterima→menuju→tiba / ditolak (RLS panggilan_pedagang_update).
+- Tab **Pesanan** (`PesananTab`): baca `pesanan_darmaji` (embed item_pesanan+menu, pembeli, lokasi), aksi pending→dikonfirmasi→diproses→selesai / ditolak.
+- Tab **Menu** (`MenuTab`): CRUD `menu` (owner all) + toggle tersedia.
+- Tab **Lapak** (`LapakTab`): edit profil pedagang + toggle is_online (buka/tutup → muncul/tidak di peta pembeli) + set lokasi.
+- Entry: chip "Saya Pedagang" di peta pembeli.
+- Terverifikasi (Playwright + node SDK): onboarding, menu add, terima panggilan, konfirmasi pesanan — semua lolos RLS. Akun: merchant.test@darling.app / darling123.
 
 ## Paket Borong (Fase — 2026-06)
 - Layar `/pembeli/borong` (`PaketBorong.jsx`): baca `paket_borong_gerobak` (embed `lokasi_darmaji` & `pedagang`), dikelompokkan per lokasi sekolah/kampus, filter chip per lokasi.

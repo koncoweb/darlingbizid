@@ -11,6 +11,7 @@ import Profil from "@/pages/Profil";
 import PembeliMap from "@/pembeli/PembeliMap";
 import PaketBorong from "@/pembeli/PaketBorong";
 import SummonTracking from "@/pembeli/SummonTracking";
+import PedagangPanel from "@/pedagang/PedagangPanel";
 
 const VendorLayout = ({ children }) => (
   <div className="relative mx-auto w-full max-w-md min-h-screen bg-background shadow-xl overflow-hidden">
@@ -33,6 +34,7 @@ function App() {
             <Route path="/pembeli" element={<PembeliMap />} />
             <Route path="/pembeli/borong" element={<PaketBorong />} />
             <Route path="/pembeli/panggil/:id" element={<SummonTracking />} />
+            <Route path="/pedagang" element={<PedagangPanel />} />
           </Routes>
           <Toaster position="top-center" richColors />
         </BrowserRouter>
