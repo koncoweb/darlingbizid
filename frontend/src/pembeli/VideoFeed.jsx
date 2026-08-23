@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Heart, Eye, Storefront, ForkKnife, MapTrifold } from "@phosphor-icons/react";
+import { Heart, Eye, Storefront, ForkKnife, ShoppingBag, Truck } from "@phosphor-icons/react";
 import { insforge } from "@/lib/insforge";
 import { useAuth } from "@/context/AuthContext";
 
@@ -12,12 +12,14 @@ export default function VideoFeed() {
   const containerRef = useRef(null);
   const [liked, setLiked] = useState({});
   const [delta, setDelta] = useState({});
+  const [expanded, setExpanded] = useState({});
+  const [summoning, setSummoning] = useState(false);
 
   const { data: videos = [], isLoading } = useQuery({
     queryKey: ["video-feed"],
     queryFn: async () =>
       (await insforge.database.from("video_promo")
-        .select("id, judul, caption, hashtags, like_count, view_count, video_url, pedagang:pedagang_id(id, nama_lapak, kategori)")
+        .select("id, judul, caption, hashtags, like_count, view_count, video_url, pedagang:pedagang_id(id, nama_lapak, kategori, jenis, is_online, latitude, longitude)")
         .order("created_at", { ascending: false }).limit(50)).data || [],
   });
 
@@ -62,6 +64,25 @@ export default function VideoFeed() {
     }
   };
 
+  const handleBuy = async (v) => {
+    const ped = v.pedagang;
+    if (!ped) return;
+    if (ped.jenis === "menetap") { navigate("/pembeli/borong"); return; }
+    if (!user) { toast.message("Masuk dulu untuk memanggil pedagang"); navigate("/akun"); return; }
+    if (ped.is_online === false) { toast.error("Pedagang sedang tidak aktif"); return; }
+    setSummoning(true);
+    let lat = -6.30, lng = 106.79;
+    try { const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000 })); lat = pos.coords.latitude; lng = pos.coords.longitude; } catch {}
+    try {
+      const { data, error } = await insforge.database.from("panggilan")
+        .insert([{ pembeli_id: user.id, pedagang_id: ped.id, lat_pembeli: lat, lng_pembeli: lng, catatan: "" }]).select();
+      if (error) throw error;
+      navigate(`/pembeli/panggil/${data[0].id}`);
+    } catch (e) {
+      toast.error(e?.message || "Gagal memanggil pedagang");
+    } finally { setSummoning(false); }
+  };
+
   return (
     <div ref={containerRef} data-testid="video-feed" className="h-screen w-full max-w-md mx-auto overflow-y-scroll snap-y snap-mandatory bg-black no-scrollbar">
       {isLoading && <div className="h-screen flex items-center justify-center text-white/70">Memuat video...</div>}
@@ -93,14 +114,33 @@ export default function VideoFeed() {
             <div className="absolute left-0 right-16 bottom-24 px-4 z-10 text-white">
               <div className="flex items-center gap-2">
                 <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center"><Storefront size={18} weight="fill" className="text-white" /></div>
-                <span className="font-semibold">{v.pedagang?.nama_lapak || "Pedagang"}</span>
+                <div>
+                  <span className="font-semibold block leading-tight">{v.pedagang?.nama_lapak || "Pedagang"}</span>
+                  <span className="text-[11px] text-white/80 capitalize">{v.pedagang?.jenis === "menetap" ? "Menetap" : "Keliling"} · {v.pedagang?.kategori}</span>
+                </div>
               </div>
               {v.judul && <div className="font-bold font-display text-lg mt-2 leading-tight">{v.judul}</div>}
-              {v.caption && <p className="text-sm text-white/90 mt-1 line-clamp-2">{v.caption}</p>}
+              {v.caption && (
+                <p className="text-sm text-white/90 mt-1">
+                  {expanded[v.id] || v.caption.length <= 70 ? v.caption : v.caption.slice(0, 70) + "… "}
+                  {v.caption.length > 70 && (
+                    <button data-testid={`caption-toggle-${v.id}`} onClick={() => setExpanded((s) => ({ ...s, [v.id]: !s[v.id] }))} className="font-semibold text-white underline">
+                      {expanded[v.id] ? "lebih sedikit" : "selengkapnya"}
+                    </button>
+                  )}
+                </p>
+              )}
               {v.hashtags?.length > 0 && <p className="text-sm text-white/80 mt-1">{v.hashtags.map((h) => `#${h}`).join(" ")}</p>}
-              <button data-testid={`visit-vendor-${v.id}`} onClick={() => navigate("/pembeli")} className="mt-3 inline-flex items-center gap-1.5 bg-white text-primary rounded-full px-4 h-9 text-sm font-bold active:scale-95 transition-transform">
-                <MapTrifold size={16} weight="fill" /> Lihat di Peta
-              </button>
+
+              {v.pedagang?.jenis === "menetap" ? (
+                <button data-testid={`buy-btn-${v.id}`} onClick={() => handleBuy(v)} className="mt-3 inline-flex items-center gap-1.5 bg-secondary text-white rounded-full px-5 h-11 text-sm font-bold active:scale-95 transition-transform">
+                  <ShoppingBag size={18} weight="fill" /> Paket Darmaji
+                </button>
+              ) : (
+                <button data-testid={`buy-btn-${v.id}`} onClick={() => handleBuy(v)} disabled={summoning} className="mt-3 inline-flex items-center gap-1.5 bg-primary text-white rounded-full px-5 h-11 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60">
+                  <Truck size={18} weight="fill" /> {summoning ? "Memanggil..." : "Panggil Pedagang"}
+                </button>
+              )}
             </div>
           </div>
         );

@@ -53,6 +53,13 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - Skema InsForge (14 tabel): profiles, pedagang, menu, lokasi_darmaji, paket_borong_gerobak(+menu), pesanan_darmaji(+item_pesanan), panggilan, ulasan(+trigger rating), video_promo, follows, video_likes.
 - Test buyer: buyer.test@darling.app / darling123. Vendor keliling+online satu-satunya di data: "Cilok Goreng Mas 83".
 
+## Homepage Short-Video (TikTok-style) — upgrade (2026-06)
+- `VideoFeed` (halaman `/`) ambil dari `video_promo` (InsForge), embed `pedagang` (nama, jenis, is_online, kategori, koordinat).
+- Info pedagang + kategori/jenis di setiap slide; **caption singkat dengan "selengkapnya"** (expand/collapse).
+- **Tombol Beli kontekstual**: pedagang **menetap** → "Paket Darmaji" (→ `/pembeli/borong`); pedagang **keliling** → "Panggil Pedagang" (insert `panggilan` pakai geolokasi → layar tracking `/pembeli/panggil/:id`; butuh login, tolak jika offline).
+- Like via `video_likes` (RLS + trigger). Data & media (MP4 Cloudinary) semua dari InsForge.
+- Terverifikasi (Playwright): 10 slide, caption toggle, menetap→"Paket Darmaji", keliling→"Panggil Pedagang"→tracking. (Ditambah 1 video promo untuk pedagang keliling agar varian Panggil tampil.)
+
 ## Semua UI → InsForge (Fase — 2026-06)
 - Seluruh UI kini memakai data InsForge; backend FastAPI+Mongo tidak lagi dirujuk UI mana pun.
 - **Kasir** (`KasirTab`): grid dari `menu` (InsForge); bayar tunai → tulis `pesanan_darmaji` (status 'selesai') + `item_pesanan`. Lokasi default diambil dari `pedagang_lokasi_darmaji` (fallback `lokasi_darmaji` pertama) karena `pesanan_darmaji.lokasi_id` NOT NULL.
