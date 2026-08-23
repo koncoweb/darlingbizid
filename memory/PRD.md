@@ -53,6 +53,14 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - Skema InsForge (14 tabel): profiles, pedagang, menu, lokasi_darmaji, paket_borong_gerobak(+menu), pesanan_darmaji(+item_pesanan), panggilan, ulasan(+trigger rating), video_promo, follows, video_likes.
 - Test buyer: buyer.test@darling.app / darling123. Vendor keliling+online satu-satunya di data: "Cilok Goreng Mas 83".
 
+## Semua UI → InsForge (Fase — 2026-06)
+- Seluruh UI kini memakai data InsForge; backend FastAPI+Mongo tidak lagi dirujuk UI mana pun.
+- **Kasir** (`KasirTab`): grid dari `menu` (InsForge); bayar tunai → tulis `pesanan_darmaji` (status 'selesai') + `item_pesanan`. Lokasi default diambil dari `pedagang_lokasi_darmaji` (fallback `lokasi_darmaji` pertama) karena `pesanan_darmaji.lokasi_id` NOT NULL.
+- **Laporan** (`LaporanTab`, ganti "Keuangan"): omzet total & hari ini, grafik 7 hari, transaksi terakhir — dihitung dari `pesanan_darmaji`.
+- **Stok/BoM (bahan baku) DIHAPUS**: skema InsForge tidak punya tabel bahan baku/BoM, jadi UI mengikuti skema (tidak ada tab Stok). Pengeluaran juga tidak ada tabelnya → Laporan fokus omzet/pemasukan.
+- Nav panel pedagang: Pesanan · Kasir · Laporan · Lapak (semua InsForge).
+- Terverifikasi (Playwright): Kasir tampil menu InsForge, checkout tersimpan; Laporan omzet Rp84.000 dari `pesanan_darmaji`.
+
 ## App Restructure (Fase — 2026-06)
 - **Default = Pembeli.** Homepage `/` kini **feed video pendek** (`VideoFeed.jsx`) dari `video_promo` (9 video Cloudinary), snap vertikal, autoplay-on-view, like (`video_likes` RLS own, trigger update like_count), tombol "Lihat di Peta".
 - **Buyer bottom nav** (`BuyerBottomNav`): Video `/` · Peta `/pembeli` · Borong `/pembeli/borong` · Akun `/akun`.

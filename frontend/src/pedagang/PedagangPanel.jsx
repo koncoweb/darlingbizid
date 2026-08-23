@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Truck, Storefront, ShoppingCartSimple, Package, Wallet, Bell, SignOut } from "@phosphor-icons/react";
+import { ArrowLeft, Truck, Storefront, ShoppingCartSimple, ChartLineUp, Bell, SignOut } from "@phosphor-icons/react";
 import { insforge } from "@/lib/insforge";
 import { useAuth } from "@/context/AuthContext";
 import { AuthSheet } from "@/pembeli/AuthSheet";
@@ -10,15 +10,13 @@ import { PanggilanTab } from "@/pedagang/PanggilanTab";
 import { PesananTab } from "@/pedagang/PesananTab";
 import { MenuTab } from "@/pedagang/MenuTab";
 import { LapakTab } from "@/pedagang/LapakTab";
-import Kasir from "@/pages/Kasir";
-import Stok from "@/pages/Stok";
-import Keuangan from "@/pages/Keuangan";
+import { KasirTab } from "@/pedagang/KasirTab";
+import { LaporanTab } from "@/pedagang/LaporanTab";
 
 const NAV = [
   { key: "pesanan", label: "Pesanan", icon: Bell },
   { key: "kasir", label: "Kasir", icon: ShoppingCartSimple },
-  { key: "stok", label: "Stok", icon: Package },
-  { key: "keuangan", label: "Keuangan", icon: Wallet },
+  { key: "laporan", label: "Laporan", icon: ChartLineUp },
   { key: "lapak", label: "Lapak", icon: Storefront },
 ];
 
@@ -140,9 +138,8 @@ export default function PedagangPanel() {
             {pesananSeg === "panggilan" ? <PanggilanTab pedagang={pedagang} /> : <PesananTab pedagang={pedagang} />}
           </div>
         )}
-        {nav === "kasir" && <Kasir />}
-        {nav === "stok" && <Stok />}
-        {nav === "keuangan" && <Keuangan />}
+        {nav === "kasir" && <div className="p-4"><KasirTab pedagang={pedagang} userId={user.id} /></div>}
+        {nav === "laporan" && <div className="p-4"><LaporanTab pedagang={pedagang} /></div>}
         {nav === "lapak" && (
           <div className="p-4">
             <Seg options={[{ key: "profil", label: "Profil Lapak" }, { key: "menu", label: "Menu" }]} value={lapakSeg} onChange={setLapakSeg} />
