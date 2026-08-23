@@ -53,6 +53,13 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - Skema InsForge (14 tabel): profiles, pedagang, menu, lokasi_darmaji, paket_borong_gerobak(+menu), pesanan_darmaji(+item_pesanan), panggilan, ulasan(+trigger rating), video_promo, follows, video_likes.
 - Test buyer: buyer.test@darling.app / darling123. Vendor keliling+online satu-satunya di data: "Cilok Goreng Mas 83".
 
+## App Restructure (Fase — 2026-06)
+- **Default = Pembeli.** Homepage `/` kini **feed video pendek** (`VideoFeed.jsx`) dari `video_promo` (9 video Cloudinary), snap vertikal, autoplay-on-view, like (`video_likes` RLS own, trigger update like_count), tombol "Lihat di Peta".
+- **Buyer bottom nav** (`BuyerBottomNav`): Video `/` · Peta `/pembeli` · Borong `/pembeli/borong` · Akun `/akun`.
+- **Akun** (`/akun`): status login/profil; jika sudah punya lapak → tombol "Panel Pedagang"; jika belum → "Buka Lapak / Jadi Pedagang".
+- **Panel Pedagang = fitur sekunder** (role pedagang), `/pedagang` dengan bottom nav sendiri: **Pesanan** (Panggilan + Pesanan Borong, InsForge), **Kasir** (legacy POS), **Stok** (legacy Bahan Baku + Resep/BoM), **Keuangan** (legacy), **Lapak** (profil InsForge + Menu). Legacy Kasir/Stok/Keuangan (FastAPI+Mongo) kini menyatu di panel dalam satu akun login.
+- Terverifikasi (Playwright): home 9 slide video + nav; login pedagang dari Akun → panel; Kasir tampil 4 produk, Stok 12 bahan; semua tab jalan tanpa error.
+
 ## Roadmap berikutnya (sesuai arahan user)
 1. ✅ Sisi Pembeli: peta + cari + panggil (InsForge)  ← selesai
 2. ✅ Sisi Pedagang (InsForge): Panel `/pedagang` — kelola menu, terima panggilan, konfirmasi pesanan patungan, profil lapak + buka/tutup (is_online). Legacy Kasir/Stok/BoM/Keuangan belum digabung.

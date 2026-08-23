@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Truck, Storefront, ListChecks, Receipt, Bell, SignOut } from "@phosphor-icons/react";
+import { ArrowLeft, Truck, Storefront, ShoppingCartSimple, Package, Wallet, Bell, SignOut } from "@phosphor-icons/react";
 import { insforge } from "@/lib/insforge";
 import { useAuth } from "@/context/AuthContext";
 import { AuthSheet } from "@/pembeli/AuthSheet";
@@ -10,13 +10,28 @@ import { PanggilanTab } from "@/pedagang/PanggilanTab";
 import { PesananTab } from "@/pedagang/PesananTab";
 import { MenuTab } from "@/pedagang/MenuTab";
 import { LapakTab } from "@/pedagang/LapakTab";
+import Kasir from "@/pages/Kasir";
+import Stok from "@/pages/Stok";
+import Keuangan from "@/pages/Keuangan";
 
-const TABS = [
-  { key: "panggilan", label: "Panggilan", icon: Bell },
-  { key: "pesanan", label: "Pesanan", icon: Receipt },
-  { key: "menu", label: "Menu", icon: ListChecks },
+const NAV = [
+  { key: "pesanan", label: "Pesanan", icon: Bell },
+  { key: "kasir", label: "Kasir", icon: ShoppingCartSimple },
+  { key: "stok", label: "Stok", icon: Package },
+  { key: "keuangan", label: "Keuangan", icon: Wallet },
   { key: "lapak", label: "Lapak", icon: Storefront },
 ];
+
+function Seg({ options, value, onChange }) {
+  return (
+    <div className="bg-muted rounded-2xl p-1 flex mb-4">
+      {options.map((o) => (
+        <button key={o.key} data-testid={`seg-${o.key}`} onClick={() => onChange(o.key)}
+          className={`flex-1 h-9 rounded-xl text-sm font-semibold transition-colors ${value === o.key ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
 
 function Onboarding({ userId, onDone }) {
   const [f, setF] = useState({ nama_lapak: "", jenis: "keliling", kategori: "bakso", deskripsi: "" });
@@ -26,10 +41,7 @@ function Onboarding({ userId, onDone }) {
     if (!f.nama_lapak) return toast.error("Nama lapak wajib diisi");
     setLoading(true);
     let lat = -6.30, lng = 106.79;
-    try {
-      const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000 }));
-      lat = pos.coords.latitude; lng = pos.coords.longitude;
-    } catch {}
+    try { const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000 })); lat = pos.coords.latitude; lng = pos.coords.longitude; } catch {}
     await insforge.database.from("profiles").update({ role: "pedagang" }).eq("id", userId).select();
     const { error } = await insforge.database.from("pedagang").insert([{ user_id: userId, nama_lapak: f.nama_lapak, jenis: f.jenis, kategori: f.kategori, deskripsi: f.deskripsi || null, is_online: true, latitude: lat, longitude: lng }]).select();
     setLoading(false);
@@ -42,25 +54,19 @@ function Onboarding({ userId, onDone }) {
       <div className="text-center py-4">
         <div className="h-16 w-16 rounded-2xl bg-accent mx-auto flex items-center justify-center"><Storefront size={30} weight="fill" className="text-primary" /></div>
         <h2 className="text-xl font-bold font-display mt-3">Buka Lapak Kamu</h2>
-        <p className="text-sm text-muted-foreground">Daftarkan lapak untuk terima panggilan & pesanan.</p>
+        <p className="text-sm text-muted-foreground">Daftarkan lapak untuk kelola bisnis & terima pesanan.</p>
       </div>
       <div className="space-y-3 mt-2">
         <input data-testid="ob-nama" value={f.nama_lapak} onChange={(e) => set("nama_lapak", e.target.value)} placeholder="Nama lapak (mis. Bakso Bang Jul)" className="w-full h-11 rounded-xl border border-input bg-muted px-3.5 outline-none focus:border-primary" />
         <div className="grid grid-cols-2 gap-3">
-          <button data-testid="ob-keliling" onClick={() => set("jenis", "keliling")} className={`h-14 rounded-2xl border flex flex-col items-center justify-center gap-0.5 ${f.jenis === "keliling" ? "border-primary bg-accent text-primary" : "border-border bg-white text-muted-foreground"}`}>
-            <Truck size={20} weight={f.jenis === "keliling" ? "fill" : "regular"} /><span className="text-xs font-semibold">Keliling</span>
-          </button>
-          <button data-testid="ob-menetap" onClick={() => set("jenis", "menetap")} className={`h-14 rounded-2xl border flex flex-col items-center justify-center gap-0.5 ${f.jenis === "menetap" ? "border-primary bg-accent text-primary" : "border-border bg-white text-muted-foreground"}`}>
-            <Storefront size={20} weight={f.jenis === "menetap" ? "fill" : "regular"} /><span className="text-xs font-semibold">Menetap</span>
-          </button>
+          <button data-testid="ob-keliling" onClick={() => set("jenis", "keliling")} className={`h-14 rounded-2xl border flex flex-col items-center justify-center gap-0.5 ${f.jenis === "keliling" ? "border-primary bg-accent text-primary" : "border-border bg-white text-muted-foreground"}`}><Truck size={20} weight={f.jenis === "keliling" ? "fill" : "regular"} /><span className="text-xs font-semibold">Keliling</span></button>
+          <button data-testid="ob-menetap" onClick={() => set("jenis", "menetap")} className={`h-14 rounded-2xl border flex flex-col items-center justify-center gap-0.5 ${f.jenis === "menetap" ? "border-primary bg-accent text-primary" : "border-border bg-white text-muted-foreground"}`}><Storefront size={20} weight={f.jenis === "menetap" ? "fill" : "regular"} /><span className="text-xs font-semibold">Menetap</span></button>
         </div>
         <select data-testid="ob-kategori" value={f.kategori} onChange={(e) => set("kategori", e.target.value)} className="w-full h-11 rounded-xl border border-input bg-muted px-3.5 outline-none focus:border-primary capitalize">
           {["bakso", "mie ayam", "cilok", "cuanki", "siomay", "sate", "gorengan", "minuman", "nasi", "lainnya"].map((k) => <option key={k} value={k}>{k}</option>)}
         </select>
         <textarea data-testid="ob-deskripsi" value={f.deskripsi} onChange={(e) => set("deskripsi", e.target.value)} rows={2} placeholder="Deskripsi singkat (opsional)" className="w-full rounded-xl border border-input bg-muted px-3.5 py-2.5 outline-none focus:border-primary resize-none" />
-        <button data-testid="ob-create" onClick={create} disabled={loading} className="w-full h-12 rounded-2xl bg-primary text-white font-bold active:scale-95 transition-transform disabled:opacity-60">
-          {loading ? "Membuat..." : "Buka Lapak"}
-        </button>
+        <button data-testid="ob-create" onClick={create} disabled={loading} className="w-full h-12 rounded-2xl bg-primary text-white font-bold active:scale-95 transition-transform disabled:opacity-60">{loading ? "Membuat..." : "Buka Lapak"}</button>
       </div>
     </div>
   );
@@ -70,7 +76,9 @@ export default function PedagangPanel() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { user, loading: authLoading, signOut } = useAuth();
-  const [tab, setTab] = useState("panggilan");
+  const [nav, setNav] = useState("pesanan");
+  const [pesananSeg, setPesananSeg] = useState("panggilan");
+  const [lapakSeg, setLapakSeg] = useState("profil");
   const [showAuth, setShowAuth] = useState(false);
 
   const { data: pedagang, isLoading } = useQuery({
@@ -79,28 +87,18 @@ export default function PedagangPanel() {
     queryFn: async () => (await insforge.database.from("pedagang").select("*").eq("user_id", user.id).maybeSingle()).data,
   });
 
-  const Header = ({ children }) => (
-    <header className="bg-primary text-white px-4 pt-6 pb-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button data-testid="pedagang-back" onClick={() => navigate("/")} className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center active:scale-90 transition-transform"><ArrowLeft size={20} weight="bold" /></button>
-          <h1 className="text-xl font-bold font-display">Panel Pedagang</h1>
-        </div>
-        {user && <button data-testid="pedagang-signout" onClick={signOut} className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center"><SignOut size={18} /></button>}
-      </div>
-      {children}
-    </header>
-  );
-
   if (authLoading) return <div className="h-screen flex items-center justify-center text-muted-foreground">Memuat...</div>;
 
   if (!user) {
     return (
       <div className="min-h-screen w-full max-w-md mx-auto bg-background">
-        <Header />
+        <div className="bg-primary text-white px-4 pt-6 pb-4 flex items-center gap-3">
+          <button data-testid="pedagang-back" onClick={() => navigate("/akun")} className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center"><ArrowLeft size={20} weight="bold" /></button>
+          <h1 className="text-xl font-bold font-display">Panel Pedagang</h1>
+        </div>
         <div className="p-8 text-center" data-testid="pedagang-login-gate">
           <Storefront size={48} className="mx-auto text-primary/60 mb-3" />
-          <p className="text-muted-foreground">Masuk untuk mengelola lapak, menu, panggilan, dan pesanan.</p>
+          <p className="text-muted-foreground">Masuk untuk mengelola lapak, kasir, stok, keuangan, dan pesanan.</p>
           <button data-testid="pedagang-login-btn" onClick={() => setShowAuth(true)} className="mt-4 h-12 px-6 rounded-2xl bg-primary text-white font-bold active:scale-95 transition-transform">Masuk / Daftar</button>
         </div>
         {showAuth && <AuthSheet onClose={() => setShowAuth(false)} />}
@@ -108,33 +106,61 @@ export default function PedagangPanel() {
     );
   }
 
+  if (isLoading) return <div className="h-screen flex items-center justify-center text-muted-foreground">Memuat lapak...</div>;
+
+  if (!pedagang) {
+    return (
+      <div className="min-h-screen w-full max-w-md mx-auto bg-background">
+        <div className="bg-primary text-white px-4 pt-6 pb-4 flex items-center gap-3">
+          <button data-testid="pedagang-back" onClick={() => navigate("/akun")} className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center"><ArrowLeft size={20} weight="bold" /></button>
+          <h1 className="text-xl font-bold font-display">Panel Pedagang</h1>
+        </div>
+        <Onboarding userId={user.id} onDone={() => qc.invalidateQueries({ queryKey: ["my-pedagang"] })} />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen w-full max-w-md mx-auto bg-background pb-8">
-      <Header>
-        {pedagang && (
-          <div className="mt-3 flex gap-1.5 bg-white/15 rounded-2xl p-1">
-            {TABS.map((t) => (
-              <button key={t.key} data-testid={`tab-${t.key}`} onClick={() => setTab(t.key)}
-                className={`flex-1 h-10 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition-colors ${tab === t.key ? "bg-white text-primary" : "text-white"}`}>
-                <t.icon size={16} weight={tab === t.key ? "fill" : "regular"} />{t.label}
-              </button>
-            ))}
+    <div className="relative min-h-screen w-full max-w-md mx-auto bg-background">
+      <div className="sticky top-0 z-30 bg-primary text-white px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button data-testid="pedagang-back" onClick={() => navigate("/akun")} className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center"><ArrowLeft size={18} weight="bold" /></button>
+          <div>
+            <div className="font-bold font-display leading-tight">{pedagang.nama_lapak}</div>
+            <div className="text-[11px] text-white/80">{NAV.find((n) => n.key === nav)?.label}</div>
+          </div>
+        </div>
+        <button data-testid="pedagang-signout" onClick={signOut} className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center"><SignOut size={18} /></button>
+      </div>
+
+      <div className="pb-20 min-h-screen">
+        {nav === "pesanan" && (
+          <div className="p-4">
+            <Seg options={[{ key: "panggilan", label: "Panggilan" }, { key: "pesanan", label: "Pesanan Borong" }]} value={pesananSeg} onChange={setPesananSeg} />
+            {pesananSeg === "panggilan" ? <PanggilanTab pedagang={pedagang} /> : <PesananTab pedagang={pedagang} />}
           </div>
         )}
-      </Header>
+        {nav === "kasir" && <Kasir />}
+        {nav === "stok" && <Stok />}
+        {nav === "keuangan" && <Keuangan />}
+        {nav === "lapak" && (
+          <div className="p-4">
+            <Seg options={[{ key: "profil", label: "Profil Lapak" }, { key: "menu", label: "Menu" }]} value={lapakSeg} onChange={setLapakSeg} />
+            {lapakSeg === "profil" ? <LapakTab pedagang={pedagang} /> : <MenuTab pedagang={pedagang} />}
+          </div>
+        )}
+      </div>
 
-      {isLoading ? (
-        <div className="p-8 text-center text-muted-foreground">Memuat lapak...</div>
-      ) : !pedagang ? (
-        <Onboarding userId={user.id} onDone={() => qc.invalidateQueries({ queryKey: ["my-pedagang"] })} />
-      ) : (
-        <div className="p-4">
-          {tab === "panggilan" && <PanggilanTab pedagang={pedagang} />}
-          {tab === "pesanan" && <PesananTab pedagang={pedagang} />}
-          {tab === "menu" && <MenuTab pedagang={pedagang} />}
-          {tab === "lapak" && <LapakTab pedagang={pedagang} />}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-border z-40">
+        <div className="flex items-stretch justify-between h-16">
+          {NAV.map(({ key, label, icon: Icon }) => (
+            <button key={key} data-testid={`pnav-${key}`} onClick={() => setNav(key)} className="flex-1 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform">
+              <Icon size={22} weight={nav === key ? "fill" : "regular"} className={nav === key ? "text-primary" : "text-muted-foreground"} />
+              <span className={`text-[10px] font-medium ${nav === key ? "text-primary" : "text-muted-foreground"}`}>{label}</span>
+            </button>
+          ))}
         </div>
-      )}
+      </nav>
     </div>
   );
 }

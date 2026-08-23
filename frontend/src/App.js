@@ -2,21 +2,18 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
-import { BottomNav } from "@/components/BottomNav";
-import Beranda from "@/pages/Beranda";
-import Stok from "@/pages/Stok";
-import Kasir from "@/pages/Kasir";
-import Keuangan from "@/pages/Keuangan";
-import Profil from "@/pages/Profil";
+import { BuyerBottomNav } from "@/components/BuyerBottomNav";
+import VideoFeed from "@/pembeli/VideoFeed";
 import PembeliMap from "@/pembeli/PembeliMap";
 import PaketBorong from "@/pembeli/PaketBorong";
 import SummonTracking from "@/pembeli/SummonTracking";
+import Akun from "@/pembeli/Akun";
 import PedagangPanel from "@/pedagang/PedagangPanel";
 
-const VendorLayout = ({ children }) => (
-  <div className="relative mx-auto w-full max-w-md min-h-screen bg-background shadow-xl overflow-hidden">
-    <div className="pb-24 min-h-screen">{children}</div>
-    <BottomNav />
+const BuyerLayout = ({ children, pad = true }) => (
+  <div className="relative mx-auto w-full max-w-md min-h-screen bg-background">
+    <div className={pad ? "pb-16 min-h-screen" : "min-h-screen"}>{children}</div>
+    <BuyerBottomNav />
   </div>
 );
 
@@ -26,14 +23,11 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<VendorLayout><Beranda /></VendorLayout>} />
-            <Route path="/stok" element={<VendorLayout><Stok /></VendorLayout>} />
-            <Route path="/kasir" element={<VendorLayout><Kasir /></VendorLayout>} />
-            <Route path="/keuangan" element={<VendorLayout><Keuangan /></VendorLayout>} />
-            <Route path="/profil" element={<VendorLayout><Profil /></VendorLayout>} />
+            <Route path="/" element={<BuyerLayout pad={false}><VideoFeed /></BuyerLayout>} />
             <Route path="/pembeli" element={<PembeliMap />} />
-            <Route path="/pembeli/borong" element={<PaketBorong />} />
+            <Route path="/pembeli/borong" element={<BuyerLayout><PaketBorong /></BuyerLayout>} />
             <Route path="/pembeli/panggil/:id" element={<SummonTracking />} />
+            <Route path="/akun" element={<BuyerLayout><Akun /></BuyerLayout>} />
             <Route path="/pedagang" element={<PedagangPanel />} />
           </Routes>
           <Toaster position="top-center" richColors />
