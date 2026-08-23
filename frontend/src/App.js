@@ -9,6 +9,7 @@ import Kasir from "@/pages/Kasir";
 import Keuangan from "@/pages/Keuangan";
 import Profil from "@/pages/Profil";
 import PembeliMap from "@/pembeli/PembeliMap";
+import PaketBorong from "@/pembeli/PaketBorong";
 import SummonTracking from "@/pembeli/SummonTracking";
 
 const VendorLayout = ({ children }) => (
@@ -30,6 +31,7 @@ function App() {
             <Route path="/keuangan" element={<VendorLayout><Keuangan /></VendorLayout>} />
             <Route path="/profil" element={<VendorLayout><Profil /></VendorLayout>} />
             <Route path="/pembeli" element={<PembeliMap />} />
+            <Route path="/pembeli/borong" element={<PaketBorong />} />
             <Route path="/pembeli/panggil/:id" element={<SummonTracking />} />
           </Routes>
           <Toaster position="top-center" richColors />

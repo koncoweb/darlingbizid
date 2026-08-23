@@ -56,5 +56,12 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 ## Roadmap berikutnya (sesuai arahan user)
 1. ✅ Sisi Pembeli: peta + cari + panggil (InsForge)  ← selesai
 2. ⏭ Sisi Pedagang (InsForge): profil lapak + menu + terima panggilan/pesanan; gabungkan fitur app pedagang lama (Stok/BoM/Kasir/Keuangan)
-3. ⏭ Paket Borong per lokasi sekolah/kampus (`paket_borong_gerobak`)
+3. ✅ Paket Borong per lokasi sekolah/kampus (`paket_borong_gerobak`) — buyer bisa "Ikut Patungan"
 4. ⏭ Video Promo ala TikTok (`video_promo`)
+
+## Paket Borong (Fase — 2026-06)
+- Layar `/pembeli/borong` (`PaketBorong.jsx`): baca `paket_borong_gerobak` (embed `lokasi_darmaji` & `pedagang`), dikelompokkan per lokasi sekolah/kampus, filter chip per lokasi.
+- Kartu paket: gradient dari kolom `gradient[]`, emoji, judul, progress `terambil/total_porsi`, sisa porsi, batas_waktu, harga_per_porsi.
+- "Ikut Patungan" (butuh login) → sheet pilih jumlah porsi → insert `pesanan_darmaji` (RLS pembeli_id=auth.uid()) + `item_pesanan` dari `paket_borong_menu`. Progress bar update optimistis (kolom `terambil` hanya bisa diubah pedagang via RLS).
+- Entry point: banner gradient "🍱 Paket Borong" di bottom sheet peta pembeli.
+- Terverifikasi: 4 paket tampil, join → pesanan+item ter-insert lolos RLS (akun buyer.test).

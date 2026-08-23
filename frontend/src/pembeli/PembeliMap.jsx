@@ -138,6 +138,18 @@ export default function PembeliMap() {
 
       <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-4px_24px_rgba(0,0,0,0.08)] max-h-[45vh] flex flex-col">
         <div className="pt-3 pb-1 flex justify-center"><div className="h-1.5 w-10 rounded-full bg-border" /></div>
+        <div className="px-4 pt-1 pb-2">
+          <button data-testid="paket-borong-entry" onClick={() => navigate("/pembeli/borong")}
+            className="w-full rounded-2xl p-3 flex items-center gap-3 text-white active:scale-[0.98] transition-transform"
+            style={{ background: "linear-gradient(135deg, #FF9F43, #FF5252)" }}>
+            <span className="text-2xl">🍱</span>
+            <span className="flex-1 text-left">
+              <span className="block font-bold font-display leading-tight">Paket Borong</span>
+              <span className="block text-xs text-white/90">Patungan borong per sekolah & kampus</span>
+            </span>
+            <ArrowLeft size={18} weight="bold" className="rotate-180" />
+          </button>
+        </div>
         <div className="px-5 pb-2 flex items-center justify-between">
           <h2 className="font-bold font-display text-lg">Pedagang Terdekat</h2>
           <span className="text-xs text-muted-foreground" data-testid="vendor-count">{shown.length} pedagang</span>
