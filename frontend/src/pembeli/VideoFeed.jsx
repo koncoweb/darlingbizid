@@ -2,18 +2,76 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Heart, Eye, Storefront, ForkKnife, ShoppingBag, Truck } from "@phosphor-icons/react";
+import { Heart, Eye, Storefront, ForkKnife, ShoppingBag, Truck, SpeakerHigh, SpeakerSlash, CircleNotch, X, Star, CaretRight } from "@phosphor-icons/react";
+import { rupiah } from "@/lib/data";
 import { insforge } from "@/lib/insforge";
 import { useAuth } from "@/context/AuthContext";
+
+function PedagangSheet({ video, onClose, onBuy }) {
+  const ped = video.pedagang || {};
+  const keliling = ped.jenis === "keliling";
+  const { data: menu = [], isLoading } = useQuery({
+    queryKey: ["sheet-menu", ped.id],
+    queryFn: async () => (await insforge.database.from("menu").select("id, nama, harga, foto_url, tersedia").eq("pedagang_id", ped.id).limit(50)).data || [],
+  });
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative w-full max-w-md bg-white rounded-t-3xl overflow-hidden animate-slide-up max-h-[85vh] overflow-y-auto no-scrollbar" data-testid="pedagang-sheet">
+        <div className="p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`h-12 w-12 rounded-2xl flex items-center justify-center ${keliling ? "bg-primary/10" : "bg-secondary/10"}`}>
+                {keliling ? <Truck size={24} weight="fill" className="text-primary" /> : <Storefront size={24} weight="fill" className="text-secondary" />}
+              </div>
+              <div>
+                <h2 className="text-lg font-bold font-display leading-tight">{ped.nama_lapak}</h2>
+                <div className="text-xs text-muted-foreground capitalize">{keliling ? "Keliling" : "Menetap"} · {ped.kategori}{keliling && ped.is_online === false ? " · Tidak aktif" : ""}</div>
+              </div>
+            </div>
+            <button data-testid="close-pedagang-sheet" onClick={onClose} className="text-muted-foreground"><X size={22} /></button>
+          </div>
+
+          <h3 className="font-semibold font-display mt-4 mb-2">Menu</h3>
+          <div className="space-y-2">
+            {isLoading && <div className="text-sm text-muted-foreground py-4 text-center">Memuat menu...</div>}
+            {!isLoading && menu.length === 0 && <div className="text-sm text-muted-foreground py-4 text-center">Belum ada menu.</div>}
+            {menu.map((m) => (
+              <div key={m.id} data-testid={`sheet-menu-${m.id}`} className="flex items-center gap-3 bg-muted rounded-xl p-2.5">
+                <div className="h-11 w-11 rounded-lg bg-white overflow-hidden flex-shrink-0">
+                  {m.foto_url ? <img src={m.foto_url} alt={m.nama} className="h-full w-full object-cover" /> : <div className="h-full flex items-center justify-center"><ForkKnife size={16} className="text-muted-foreground" /></div>}
+                </div>
+                <span className={`flex-1 text-sm ${m.tersedia === false ? "line-through text-muted-foreground" : ""}`}>{m.nama}</span>
+                <span className="font-semibold text-primary text-sm">{rupiah(m.harga)}</span>
+              </div>
+            ))}
+          </div>
+
+          <button data-testid={`sheet-buy-${video.id}`} onClick={() => { onClose(); onBuy(video); }}
+            className={`mt-4 w-full h-13 min-h-[52px] rounded-2xl text-white font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform ${keliling ? "bg-primary" : "bg-secondary"}`}>
+            {keliling ? <><Truck size={20} weight="fill" /> Panggil Pedagang</> : <><ShoppingBag size={20} weight="fill" /> Paket Darmaji</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function VideoFeed() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const containerRef = useRef(null);
+  const videoRefs = useRef({});
+  const mutedRef = useRef(true);
+  const [muted, setMuted] = useState(true);
   const [liked, setLiked] = useState({});
   const [delta, setDelta] = useState({});
   const [expanded, setExpanded] = useState({});
+  const [loadingMap, setLoadingMap] = useState({});
   const [summoning, setSummoning] = useState(false);
+  const [detail, setDetail] = useState(null);
+
+  const setLoad = (id, val) => setLoadingMap((s) => (s[id] === val ? s : { ...s, [id]: val }));
 
   const { data: videos = [], isLoading } = useQuery({
     queryKey: ["video-feed"],
@@ -40,14 +98,21 @@ export default function VideoFeed() {
       (entries) => entries.forEach((e) => {
         const vid = e.target.querySelector("video");
         if (!vid) return;
-        if (e.isIntersecting) vid.play().catch(() => {});
-        else vid.pause();
+        if (e.isIntersecting) { vid.muted = mutedRef.current; vid.play().catch(() => {}); }
+        else { vid.pause(); }
       }),
       { root, threshold: 0.6 }
     );
     root.querySelectorAll("[data-slide]").forEach((s) => obs.observe(s));
     return () => obs.disconnect();
   }, [videos]);
+
+  const toggleMute = () => {
+    const nm = !muted;
+    setMuted(nm); mutedRef.current = nm;
+    Object.values(videoRefs.current).forEach((el) => { if (el) el.muted = nm; });
+    if (nm === false) toast.message("Suara aktif 🔊");
+  };
 
   const toggleLike = async (v) => {
     if (!user) { toast.message("Masuk dulu untuk menyukai video"); navigate("/akun"); return; }
@@ -78,24 +143,52 @@ export default function VideoFeed() {
         .insert([{ pembeli_id: user.id, pedagang_id: ped.id, lat_pembeli: lat, lng_pembeli: lng, catatan: "" }]).select();
       if (error) throw error;
       navigate(`/pembeli/panggil/${data[0].id}`);
-    } catch (e) {
-      toast.error(e?.message || "Gagal memanggil pedagang");
-    } finally { setSummoning(false); }
+    } catch (e) { toast.error(e?.message || "Gagal memanggil pedagang"); }
+    finally { setSummoning(false); }
   };
 
   return (
     <div ref={containerRef} data-testid="video-feed" className="h-screen w-full max-w-md mx-auto overflow-y-scroll snap-y snap-mandatory bg-black no-scrollbar">
-      {isLoading && <div className="h-screen flex items-center justify-center text-white/70">Memuat video...</div>}
+      {/* Global mute toggle */}
+      <button data-testid="mute-toggle" onClick={toggleMute} className="fixed top-6 right-4 z-30 h-11 w-11 rounded-full bg-black/40 backdrop-blur text-white flex items-center justify-center active:scale-90 transition-transform">
+        {muted ? <SpeakerSlash size={20} weight="fill" /> : <SpeakerHigh size={20} weight="fill" />}
+      </button>
+
+      {isLoading && (
+        <div className="h-screen flex flex-col items-center justify-center gap-3 text-white/70">
+          <CircleNotch size={36} className="animate-spin" /> Memuat video...
+        </div>
+      )}
       {!isLoading && videos.length === 0 && <div className="h-screen flex items-center justify-center text-white/70">Belum ada video.</div>}
+
       {videos.map((v) => {
         const likes = (v.like_count || 0) + (delta[v.id] || 0);
+        const buffering = v.video_url && loadingMap[v.id] !== false;
+        const keliling = v.pedagang?.jenis === "keliling";
         return (
           <div key={v.id} data-slide data-testid={`video-slide-${v.id}`} className="relative h-screen w-full snap-start snap-always bg-black flex items-center justify-center overflow-hidden">
             {v.video_url ? (
-              <video src={v.video_url} className="h-full w-full object-cover" muted loop playsInline preload="metadata" />
+              <video
+                ref={(el) => { if (el) videoRefs.current[v.id] = el; }}
+                src={v.video_url}
+                className="h-full w-full object-cover"
+                muted={muted} loop playsInline preload="metadata"
+                onClick={(e) => { const el = e.currentTarget; el.paused ? el.play().catch(() => {}) : el.pause(); }}
+                onLoadStart={() => setLoad(v.id, true)}
+                onWaiting={() => setLoad(v.id, true)}
+                onCanPlay={() => setLoad(v.id, false)}
+                onPlaying={() => setLoad(v.id, false)}
+              />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-primary to-amber-500 flex items-center justify-center"><ForkKnife size={64} className="text-white/70" /></div>
             )}
+
+            {buffering && (
+              <div data-testid={`video-loading-${v.id}`} className="absolute inset-0 flex items-center justify-center pointer-events-none z-[5]">
+                <CircleNotch size={44} className="text-white animate-spin" />
+              </div>
+            )}
+
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20 pointer-events-none" />
 
             {/* Right actions */}
@@ -112,13 +205,13 @@ export default function VideoFeed() {
 
             {/* Bottom info */}
             <div className="absolute left-0 right-16 bottom-24 px-4 z-10 text-white">
-              <div className="flex items-center gap-2">
+              <button data-testid={`vendor-info-btn-${v.id}`} onClick={() => setDetail(v)} className="flex items-center gap-2 active:scale-95 transition-transform">
                 <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center"><Storefront size={18} weight="fill" className="text-white" /></div>
-                <div>
-                  <span className="font-semibold block leading-tight">{v.pedagang?.nama_lapak || "Pedagang"}</span>
-                  <span className="text-[11px] text-white/80 capitalize">{v.pedagang?.jenis === "menetap" ? "Menetap" : "Keliling"} · {v.pedagang?.kategori}</span>
+                <div className="text-left">
+                  <span className="font-semibold block leading-tight flex items-center gap-1">{v.pedagang?.nama_lapak || "Pedagang"} <CaretRight size={13} weight="bold" /></span>
+                  <span className="text-[11px] text-white/80 capitalize">{keliling ? "Keliling" : "Menetap"} · {v.pedagang?.kategori}</span>
                 </div>
-              </div>
+              </button>
               {v.judul && <div className="font-bold font-display text-lg mt-2 leading-tight">{v.judul}</div>}
               {v.caption && (
                 <p className="text-sm text-white/90 mt-1">
@@ -132,19 +225,21 @@ export default function VideoFeed() {
               )}
               {v.hashtags?.length > 0 && <p className="text-sm text-white/80 mt-1">{v.hashtags.map((h) => `#${h}`).join(" ")}</p>}
 
-              {v.pedagang?.jenis === "menetap" ? (
-                <button data-testid={`buy-btn-${v.id}`} onClick={() => handleBuy(v)} className="mt-3 inline-flex items-center gap-1.5 bg-secondary text-white rounded-full px-5 h-11 text-sm font-bold active:scale-95 transition-transform">
-                  <ShoppingBag size={18} weight="fill" /> Paket Darmaji
-                </button>
-              ) : (
+              {keliling ? (
                 <button data-testid={`buy-btn-${v.id}`} onClick={() => handleBuy(v)} disabled={summoning} className="mt-3 inline-flex items-center gap-1.5 bg-primary text-white rounded-full px-5 h-11 text-sm font-bold active:scale-95 transition-transform disabled:opacity-60">
                   <Truck size={18} weight="fill" /> {summoning ? "Memanggil..." : "Panggil Pedagang"}
+                </button>
+              ) : (
+                <button data-testid={`buy-btn-${v.id}`} onClick={() => handleBuy(v)} className="mt-3 inline-flex items-center gap-1.5 bg-secondary text-white rounded-full px-5 h-11 text-sm font-bold active:scale-95 transition-transform">
+                  <ShoppingBag size={18} weight="fill" /> Paket Darmaji
                 </button>
               )}
             </div>
           </div>
         );
       })}
+
+      {detail && <PedagangSheet video={detail} onClose={() => setDetail(null)} onBuy={handleBuy} />}
     </div>
   );
 }

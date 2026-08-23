@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend-only E2E verification of the VideoFeed fixes on '/' (mute/unmute, loading UI, Detail Pedagang sheet, contextual buy buttons, caption toggle, like-auth-guard) on the public URL with mobile viewport 390x844. Feed loads 10 slides from InsForge (~5s). mute-toggle: default video.muted=true, 1st tap -> all videos muted=false + icon switches SpeakerSlash->SpeakerHigh + toast 'Suara aktif', 2nd tap -> muted=true (verified via DOM video.muted). Unmute state persists to next slide after scroll (mutedRef used by IntersectionObserver: slide2 video.muted=false). Loading overlay video-loading-<id> is rendered while buffering, clears on 'canplay' and returns on 'waiting' (verified by dispatching the events, because this headless Chromium has NO H.264 support - canPlayType('avc1')='' - so the Cloudinary MP4s report MediaError code 4 and can never actually play here; that is an environment limitation, not an app bug). PedagangSheet: opens from vendor-info-btn, shows nama_lapak, jenis (Keliling/Menetap), kategori and menu list from InsForge (sheet-menu-* = 2 items for 'Bakso Keliling Bang Test'), contextual sheet-buy label correct ('Panggil Pedagang' for keliling, 'Paket Darmaji' for menetap), close works. Buy flows (logged in as buyer.test@darling.app, geolocation -6.30/106.79): menetap buy-btn and sheet-buy -> /pembeli/borong (borong-list renders); keliling sheet-buy -> panggilan inserted -> /pembeli/panggil/237161c2-... with summon-status-card + label 'Menunggu konfirmasi pedagang...'. Like: anonymous -> redirect to /akun; logged in -> 12->13 and back to 12 (optimistic + persisted). Caption toggle 'selengkapnya' <-> 'lebih sedikit' works. All 7 requested features PASS; 3 minor defects found (no video onError state, toast covers mute button, seed data inconsistencies).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VideoFeed <video>", "issue": "No onError handling: if a video fails to load (MediaError, e.g. codec/404/network) the loading spinner spins forever with no message and no retry - user sees a permanently black slide with a spinner. Add onError -> setLoad(false) + a poster/fallback thumbnail and a 'Video gagal dimuat, coba lagi' state.", "selector": "[data-testid^=\"video-loading-\"]", "priority": "MEDIUM"},
+      {"component": "mute-toggle + sonner toast", "issue": "The 'Suara aktif 🔊' toast (position top-center, near full width) renders on top of the mute-toggle button at (330,24): document.elementFromPoint at the button centre returns the toast LI for ~4s, so the user cannot immediately tap to re-mute. Move the toast to bottom-center on this screen or lower the mute button / raise its z-index.", "selector": "[data-testid=\"mute-toggle\"]", "priority": "MEDIUM"},
+      {"component": "VideoFeed initial render", "issue": "buffering = loadingMap[id] !== false means the spinner overlay is rendered simultaneously on all 10 slides before any load event fires (pointer-events-none so harmless, but 10 spinners animate off-screen). Consider only rendering it for the active/visible slide.", "selector": "[data-testid^=\"video-loading-\"]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Anonymous session bootstrap", "issue": "Two console errors on every page load: 401 from https://<insforge>/api/auth/refresh (SDK tries to refresh a non-existent session for guests). Functionally harmless but pollutes the console; guard the refresh call when no session/token exists.", "affected_selectors": ["[data-testid=\"video-feed\"]"]}
+    ],
+    "design_issues": [
+      {"screen": "Homepage feed '/'", "issues": ["Seed/content quality: video_promo contains near-duplicate entries - 4 legacy rows (f1000000-...) reuse Cloudinary sample clips (elephants.mp4 / sea-turtle.mp4) which are elephants/turtles, not food, and repeat the same 4 vendors already shown above; feed looks duplicated.", "Vendor 'Es segar' has kategori 'Sate' and zero menu rows, so its Detail Pedagang sheet shows only 'Belum ada menu.' while still offering 'Paket Darmaji'.", "Layout/contrast otherwise fine: buy button (y=704) is not covered by the bottom nav, hit test returns the button itself; tap targets are 44px+."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Add onError handler on the feed <video> (clear spinner + show fallback/retry UI) so a failed video does not spin forever.",
+    "Fix the 'Suara aktif' toast overlapping the mute-toggle button (move toast or reposition/raise z-index of the button).",
+    "Optional: only render the buffering spinner for the visible slide instead of all slides.",
+    "Clean up seed video_promo rows using Cloudinary sample clips (elephants/sea-turtle) and fix vendor 'Es segar' kategori/menu.",
+    "Suppress/guard the anonymous /api/auth/refresh 401 console errors."
+  ],
+  "critical_code_review_comments": [
+    "VideoFeed.jsx: <video> has no onError/onStalled handler while loadingMap defaults to 'loading' - any media failure is an unrecoverable spinner. Also consider a poster image for faster perceived load.",
+    "Mute state is duplicated in both `muted` state (used as the muted JSX prop) and `mutedRef` (used by the IntersectionObserver); it works today but the two sources can drift - derive one from the other in a single effect."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend-only request)", "frontend": "100% of the 7 requested features pass; 3 minor/medium defects logged"},
+  "seed_data_creation": "Created 1 panggilan row via UI as buyer.test@darling.app (id 237161c2-a071-4b98-abe4-911f59a4f5ea, pedagang 'Bakso Keliling Bang Test'); like on video bc1e6ac5 was toggled on then off (net zero).",
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_self_test": true,
+  "test_credentials": "buyer.test@darling.app / darling123 (login via /akun -> akun-login-btn -> auth-sheet) worked",
+  "context_for_next_testing_agent": "Headless Chromium in this env has NO H.264 decoder (canPlayType('video/mp4; codecs=avc1')=''), so all Cloudinary MP4s throw MediaError code 4 and never play; verify playback/loading logic by dispatching synthetic 'canplay'/'waiting'/'playing' events on the <video> element and by asserting video.muted, instead of expecting paused=false or currentTime>0. Feed IDs: keliling slide = bc1e6ac5-4871-4149-a4b9-9c3b90c29506, first menetap = 7b23eb16-ad4c-497d-866b-6743937f2776. Use domcontentloaded + wait 6s (InsForge fetch ~5s).",
+  "rca_of_the_issue": "Original 'no sound' bug is fixed: the IntersectionObserver play handler now sets vid.muted = mutedRef.current and toggleMute writes muted onto every element in videoRefs, so unmute applies to the currently playing and subsequently scrolled videos (asserted via DOM video.muted true->false->true). Remaining spinner-forever symptom in this environment is caused by the missing onError handler combined with the headless codec limitation, not by the loading logic itself."
+}
