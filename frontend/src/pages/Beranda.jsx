@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { api, rupiah, rupiahShort } from "@/lib/data";
 import {
-  TrendUp, Wallet, Receipt, Warning, ForkKnife, ArrowRight, Package,
+  TrendUp, Wallet, Receipt, Warning, ForkKnife, ArrowRight, Package, MapPinLine,
 } from "@phosphor-icons/react";
 
 const StatCard = ({ label, value, icon: Icon, tone = "default", full, tid }) => {
@@ -42,13 +42,24 @@ export default function Beranda() {
   return (
     <div>
       <header className="bg-primary text-white px-5 pt-8 pb-6 rounded-b-[2rem]">
-        <p className="text-sm opacity-90">Halo, selamat datang 👋</p>
-        <h1 className="text-2xl font-bold font-display mt-0.5" data-testid="dashboard-business-name">
-          {profile.business_name || "Warung Saya"}
-        </h1>
-        <div className="mt-1 inline-flex items-center gap-1.5 text-xs bg-white/20 rounded-full px-2.5 py-1">
-          <ForkKnife size={13} weight="fill" />
-          {profile.vendor_type === "menetap" ? "Warung Menetap" : "Pedagang Keliling"}
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm opacity-90">Halo, selamat datang 👋</p>
+            <h1 className="text-2xl font-bold font-display mt-0.5" data-testid="dashboard-business-name">
+              {profile.business_name || "Warung Saya"}
+            </h1>
+            <div className="mt-1 inline-flex items-center gap-1.5 text-xs bg-white/20 rounded-full px-2.5 py-1">
+              <ForkKnife size={13} weight="fill" />
+              {profile.vendor_type === "menetap" ? "Warung Menetap" : "Pedagang Keliling"}
+            </div>
+          </div>
+          <button
+            data-testid="mode-pembeli-btn"
+            onClick={() => navigate("/pembeli")}
+            className="flex items-center gap-1.5 bg-white text-primary rounded-full px-3.5 h-9 text-sm font-semibold shadow-sm active:scale-95 transition-transform"
+          >
+            <MapPinLine size={16} weight="fill" /> Cari Pedagang
+          </button>
         </div>
       </header>
 

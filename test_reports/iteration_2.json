@@ -1,0 +1,55 @@
+{
+  "summary": "Independent E2E verification of the NEW buyer side (sisi pembeli) plus vendor-side regression. Backend: 17 new pytest cases in /app/backend/tests/test_buyer.py (vendors/nearby, vendors/{id}, summons create/guards/status/cancel) -> 17/17 pass; existing suite /app/backend/tests/backend_test.py -> 18/18 pass (35/35 total, run with -n 0). Frontend: /pembeli loads Google Map full-screen with 8 vendor markers (orange=keliling online, gray=keliling offline, green=menetap) + blue buyer marker, filter chips filter all 3 states correctly (8/4/4), list sorted by distance (240m..860m), vendor detail sheet shows Panggil Pedagang only for online keliling, cannot-summon-note + Telepon/Rute for menetap and offline keliling, summon creates + navigates to /pembeli/panggil/<id>, status progresses menunggu -> menuju -> tiba (verified 'tiba' via a back-dated summon: label 'Pedagang telah tiba di lokasimu!' + finish-summon-btn, cancel-btn hidden), cancel works and returns to /pembeli. No BottomNav on buyer routes; vendor routes + FAB overlap fix + POS checkout all regressed OK. 4 defects found (1 broken image, 1 missing error state, 1 overlap, 1 non-functional search bar).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "seed_data (db.vendors)", "issue": "Vendor 'Siomay & Batagor Kang Asep' photo_url returns HTTP 404 (https://images.unsplash.com/photo-1625938146369-adb4a4e0f5cc...) -> broken image in the vendor list and detail sheet. Replace the URL."},
+      {"endpoint": "POST /api/summons/{id}/cancel", "issue": "Returns 200 {ok:true} for a non-existent summon id (no 404) and does not guard against cancelling an already-arrived/cancelled summon."},
+      {"endpoint": "POST /api/summons", "issue": "No duplicate/active-summon guard: a buyer can create unlimited concurrent summons for the same vendor. Also SummonCreate has no lat/lng range validation (buyer_lat=999 accepted)."},
+      {"endpoint": "GET /api/vendors/nearby", "issue": "No radius/limit filter and no filtering by type/online server-side; all 200 vendors returned and filtered client-side. Fine for MVP, will not scale."},
+      {"endpoint": "GET /api/summons/{id}", "issue": "Vendor marker position is computed purely from elapsed time on the client; if the vendor doc is deleted, status still returns with vendor=null and the tracking screen hangs on the loading text (see frontend issue)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SummonTracking", "issue": "No error state: navigating to /pembeli/panggil/<invalid-id> (backend 404) shows 'Memuat panggilan...' forever with no error message and no back/close button, so the user is stuck (React Query keeps polling every 2s). Handle isError/404 with a message + back to /pembeli.", "selector": "[data-testid=\"summon-status-card\"]", "priority": "MEDIUM"},
+      {"component": "PembeliMap - locate-me-btn", "issue": "Locate button (absolute right-4 bottom-[19rem], 48x48 at y=492) sits exactly on top of the 'N pedagang' count text (rect y=492, right=370). document.elementFromPoint at the centre of vendor-count returns locate-me-btn, i.e. the count label is covered/unreadable. Move the locate button higher (e.g. bottom-[21rem]) or the count to the left.", "selector": "[data-testid=\"locate-me-btn\"]", "priority": "MEDIUM"},
+      {"component": "PembeliMap - search bar", "issue": "The top 'Cari pedagang di sekitarmu' bar is a static <span>, not an input (0 <input> elements on /pembeli). It looks interactive but nothing happens on tap - search by name/category is not implemented and it has no data-testid.", "selector": "n/a (static span in top bar)", "priority": "MEDIUM"},
+      {"component": "VendorCard image", "issue": "Broken image placeholder with alt text 'Siomay & Batagor Kang Asep' visible in the list and detail sheet (seed photo_url 404). Add an onError fallback in VendorCard/VendorDetailSheet in addition to fixing the seed URL.", "selector": "[data-testid^=\"vendor-card-\"] img", "priority": "MEDIUM"},
+      {"component": "SummonTracking progress bar", "issue": "Progress bar uses Math.max(6, p*100) so with eta_min=4 (240s) it stays visually pinned at 6% for the first ~15s even though the ETA text updates - looks frozen. Consider a smaller floor or an indeterminate shimmer during 'menunggu'.", "selector": "[data-testid=\"summon-status-card\"] .bg-primary", "priority": "LOW"},
+      {"component": "Vendor bottom sheets (Stok/Keuangan add forms)", "issue": "Bottom sheets do not close on Escape (save-tx-btn still present after Esc); only the X / backdrop closes them. Minor a11y/UX gap.", "selector": "[data-testid=\"save-tx-btn\"]", "priority": "LOW"},
+      {"component": "VendorDetailSheet (offline keliling)", "issue": "Header badge still reads 'Pedagang Keliling' in primary orange for an offline vendor; the 'Tidak aktif' state is only conveyed by the note at the bottom. Add the inactive badge to the sheet header like the card does.", "selector": "[data-testid=\"vendor-detail-sheet\"]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/pembeli buyer map", "issues": ["'N pedagang' count hidden behind the locate button", "Search bar looks tappable but is inert", "google.maps.Marker deprecation warning in console (AdvancedMarkerElement recommended)"]},
+      {"screen": "/pembeli/panggil/:id", "issues": ["Progress bar appears stuck at its 6% minimum during the first ~15s", "Loading text has no timeout/error fallback"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_buyer.py", "/app/backend/tests/backend_test.py", "/app/test_reports/pytest/buyer_results.xml", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Replace the 404 Unsplash photo_url for 'Siomay & Batagor Kang Asep' in seed_data and re-seed; add an img onError fallback in VendorCard/VendorDetailSheet",
+    "Add an error/404 state to SummonTracking (isError -> message + 'Kembali' to /pembeli) instead of an infinite 'Memuat panggilan...'",
+    "Fix the locate-me-btn / vendor-count overlap on /pembeli",
+    "Make the top search bar a real input that filters the vendor list (or remove it / label it as coming soon), and give it a data-testid",
+    "Return 404 from POST /api/summons/{id}/cancel for unknown ids and reject cancelling an arrived/cancelled summon",
+    "Add an active-summon guard and lat/lng range validation to POST /api/summons"
+  ],
+  "critical_code_review_comments": [
+    "SummonTracking.jsx L20: only `!data` is handled; useQuery isError is ignored, so a 404 summon renders a permanent loading screen with no exit. Also the polling interval keeps firing on error.",
+    "PembeliMap.jsx L63: markers are rendered from the unfiltered `vendors` array while the list uses `shown` - the filter chips do NOT filter the map markers. If the intent was map+list parity this is a functional inconsistency (currently all 8 pins stay visible under 'Bisa Dipanggil'/'Menetap').",
+    "PembeliMap.jsx L36 locate(): geolocation error callback is missing - if the user denies permission nothing happens and there is no feedback.",
+    "PembeliMap.jsx L108: locate button uses a magic `bottom-[19rem]` offset while the sheet is `max-h-[45vh]`; on short viewports these will overlap differently. Anchor the button to the sheet instead.",
+    "VendorDetailSheet.jsx summon(): `setLoading(false)` is only called in the catch branch; on success the component unmounts via navigate so it is fine, but the button has no double-submit guard if navigation is slow.",
+    "server.py summon_status(): datetime.fromisoformat on a stored string with no tz-awareness guard - a naive created_at (e.g. hand-inserted data) would raise TypeError and 500 the endpoint.",
+    "server.py: buyer vendors are a separate db.vendors collection with no link to db.profile; the vendor's own online/offline toggle in Profil does not affect its buyer-side availability (is_online is seed-only, no PUT endpoint)."
+  ],
+  "updated_files": ["/app/backend/tests/test_buyer.py"],
+  "success_rate": {"backend": "100% (35/35: 18 vendor-side + 17 buyer-side)", "frontend": "85% - all buyer flows work; 4 UI defects (broken image, missing error state, locate/count overlap, inert search bar)"},
+  "seed_data_creation": "Used built-in seed (POST /api/seed run by TestSeed). Created transient summons via API + one back-dated summon inserted directly into db.summons to exercise the 'tiba' stage; all test summons were deleted afterwards (db.summons emptied). One real POS sale (Es Teh Manis Rp 4.000, cash Rp 50.000) was made during the Kasir regression - it remains in sales/transactions.",
+  "should_call_test_agent_after_fix": true,
+  "should_main_agent_self_test": false,
+  "test_credentials": "N/A - app has no auth",
+  "context_for_next_testing_agent": "Run backend suites serially: `cd /app/backend && pytest tests/backend_test.py tests/test_buyer.py -n 0`. test_buyer.py covers nearby distance math/sorting, 404s, 422s, menetap+offline 400 guards, menunggu->menuju progression (sleeps 13s) and cancel. Verified in browser at 390x844: /pembeli map+markers+filters+list, vendor detail for menetap / offline keliling / online keliling, full summon -> tracking -> cancel, arrived state (back-date a summon's created_at in db.summons to reach 'tiba' quickly), vendor bottom nav (all 5 tabs), FAB fix on Stok+Keuangan (add-item-fab/add-tx-fab now hit-test to themselves - previous iteration's bug is FIXED), POS checkout (cash-received-input + checkout-btn -> 'Pembayaran Berhasil' modal; note the testid is cash-received-input, not cash-input). Not yet covered: search bar (not implemented), map marker filtering parity, multi-summon concurrency, geolocation-denied path.",
+  "rca_of_the_issue": "Infinite loading on invalid summon: SummonTracking only checks `!data || !data.vendor` and returns the loading text; useQuery's error state is never surfaced, so a 404 from GET /api/summons/{id} loops forever with no back affordance. Broken image: the seeded photo_url photo-1625938146369-adb4a4e0f5cc returns 404 from Unsplash (verified via curl) and neither VendorCard nor VendorDetailSheet has an onError fallback. Overlap: locate-me-btn is positioned with a fixed bottom-[19rem] offset that lands on the same y as the sheet header row containing vendor-count."
+}

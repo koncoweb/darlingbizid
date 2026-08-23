@@ -3,6 +3,12 @@
 ## Problem Statement
 Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gerobak bakso/mie ayam, and menetap: lapak/warung/kios) to manage their micro business: supplies (bahan baku, plastik, bumbu), simple bill of material (BoM) to estimate producible products, Point of Sale, and simple finances. Buyer side (future) can find & summon nearest pedagang (gojek-like). All UI in Bahasa Indonesia, mobile-first web app.
 
+## Pedagang Types (penting)
+- Ada 2 jenis pedagang:
+  1. **Keliling** (gerobak bakso, mie ayam, siomay, es cendol, sate keliling, dll) — bergerak, BISA DIPANGGIL oleh pembeli (jika sedang aktif/online).
+  2. **Menetap / Tetap** (kantin, warung, lapak, kios, dll) — lokasi tetap, TIDAK bisa dipanggil; pembeli mengunjungi/melihat rute.
+- Di peta sisi pembeli, KEDUA jenis ditampilkan (marker oranye = keliling bisa dipanggil, abu-abu = keliling tidak aktif, hijau = menetap). Hanya pedagang keliling yang aktif yang punya tombol "Panggil Pedagang".
+
 ## User Choices
 - MVP focus: Vendor (Pedagang) side first.
 - Auth: None (no login) for now.
@@ -28,6 +34,7 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - Keuangan: saldo card, 7-day cash-flow bar chart, transaction history, add/delete manual transactions.
 - Profil: edit vendor info, jenis pedagang, interactive Google Map location picker (tap/drag + geolocation).
 - Seed data endpoint + auto-seed on startup.
+- **Sisi Pembeli (gojek-like, 2026-06)**: peta full-screen semua pedagang (keliling & menetap), filter Semua/Bisa Dipanggil/Menetap, bottom sheet daftar terdekat (haversine), detail vendor. Keliling aktif → "Panggil Pedagang" (POST /summons); menetap/offline → Telepon + Rute. Layar tracking /pembeli/panggil/:id: marker beranimasi menuju pembeli, progress + ETA, batal/selesai. Backend: collection vendors (8 seeded) + summons (status dinamis by elapsed time). Endpoint: GET /vendors/nearby, GET /vendors/{id}, POST /summons (hanya keliling+online, else 400), GET /summons/{id}, POST /summons/{id}/cancel.
 
 ## Backlog
 - P1: Buyer side — cari & panggil pedagang terdekat (gojek-like) with live map.

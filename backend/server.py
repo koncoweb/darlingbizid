@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional
 import uuid
+import math
 from datetime import datetime, timezone, timedelta
 
 ROOT_DIR = Path(__file__).parent
@@ -27,6 +28,15 @@ def now_iso():
 
 def new_id():
     return str(uuid.uuid4())
+
+
+def haversine_km(lat1, lng1, lat2, lng2):
+    R = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(R * 2 * math.asin(math.sqrt(a)), 2)
 
 
 # ---------- Models ----------
@@ -105,6 +115,13 @@ class Profile(BaseModel):
     lat: float = -6.2088
     lng: float = 106.8456
     photo_url: str = ""
+
+
+class SummonCreate(BaseModel):
+    vendor_id: str
+    buyer_lat: float
+    buyer_lng: float
+    note: str = ""
 
 
 # ---------- Helpers ----------
@@ -418,7 +435,135 @@ async def seed_data(force=False):
         "lat": -6.2088, "lng": 106.8456,
         "photo_url": "https://images.unsplash.com/photo-1611854064186-d8dccbccb031?crop=entropy&cs=srgb&fm=jpg&q=85&w=400",
     }}, upsert=True)
+
+    # Seed buyer-side vendors (keliling + menetap) around Jakarta
+    await db.vendors.delete_many({})
+    base_lat, base_lng = -6.2088, 106.8456
+    vendors = [
+        {"name": "Bakso & Mie Ayam Pak Darling", "type": "keliling", "category": "Bakso & Mie Ayam", "rating": 4.8,
+         "price_from": 12000, "phone": "0812-3456-7890", "is_online": True, "eta_min": 4,
+         "lat": base_lat + 0.0018, "lng": base_lng + 0.0012,
+         "photo_url": "https://images.unsplash.com/photo-1611854064186-d8dccbccb031?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Gerobak bakso & mie ayam keliling, halal & higienis."},
+        {"name": "Siomay & Batagor Kang Asep", "type": "keliling", "category": "Siomay", "rating": 4.6,
+         "price_from": 10000, "phone": "0813-1111-2222", "is_online": True, "eta_min": 6,
+         "lat": base_lat - 0.0025, "lng": base_lng + 0.0031,
+         "photo_url": "https://images.pexels.com/photos/4183947/pexels-photo-4183947.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=500",
+         "desc": "Siomay ikan & batagor bumbu kacang, keliling perumahan."},
+        {"name": "Es Cendol & Es Doger Bu Sri", "type": "keliling", "category": "Minuman", "rating": 4.7,
+         "price_from": 8000, "phone": "0814-3333-4444", "is_online": True, "eta_min": 5,
+         "lat": base_lat + 0.0031, "lng": base_lng - 0.0022,
+         "photo_url": "https://images.unsplash.com/photo-1541696490-8744a5dc0228?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Es cendol, es doger, dan es campur segar."},
+        {"name": "Sate Ayam Madura Cak Kar", "type": "keliling", "category": "Sate", "rating": 4.9,
+         "price_from": 20000, "phone": "0815-5555-6666", "is_online": False, "eta_min": 8,
+         "lat": base_lat - 0.0041, "lng": base_lng - 0.0018,
+         "photo_url": "https://images.unsplash.com/photo-1529042410759-befb1204b468?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Sate ayam bumbu kacang khas Madura (sedang libur)."},
+        {"name": "Warung Nasi Uduk Bu Ina", "type": "menetap", "category": "Nasi & Lauk", "rating": 4.5,
+         "price_from": 15000, "phone": "0816-7777-8888", "is_online": True, "eta_min": 0,
+         "lat": base_lat + 0.0052, "lng": base_lng + 0.0044,
+         "photo_url": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Warung nasi uduk & ayam goreng, buka 06.00-14.00."},
+        {"name": "Lapak Gorengan Mang Ujang", "type": "menetap", "category": "Gorengan", "rating": 4.4,
+         "price_from": 2000, "phone": "0817-9999-0000", "is_online": True, "eta_min": 0,
+         "lat": base_lat - 0.0033, "lng": base_lng + 0.0058,
+         "photo_url": "https://images.unsplash.com/photo-1600555379765-f82335a7b1b0?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Bakwan, tahu isi, tempe mendoan hangat."},
+        {"name": "Kios Kopi Senja", "type": "menetap", "category": "Kopi", "rating": 4.7,
+         "price_from": 12000, "phone": "0818-2222-1111", "is_online": True, "eta_min": 0,
+         "lat": base_lat + 0.0067, "lng": base_lng - 0.0039,
+         "photo_url": "https://images.unsplash.com/photo-1447933601403-0c6688de566e?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Kopi susu gula aren & aneka minuman kekinian."},
+        {"name": "Kantin Ceria", "type": "menetap", "category": "Aneka Jajanan", "rating": 4.3,
+         "price_from": 5000, "phone": "0819-4444-5555", "is_online": True, "eta_min": 0,
+         "lat": base_lat - 0.0058, "lng": base_lng - 0.0051,
+         "photo_url": "https://images.unsplash.com/photo-1552566626-52f8b828add9?crop=entropy&cs=srgb&fm=jpg&q=85&w=500",
+         "desc": "Aneka jajanan, mie instan, dan minuman dingin."},
+    ]
+    for v in vendors:
+        await db.vendors.insert_one({"id": new_id(), **v})
+
     return {"seeded": True}
+
+
+# ---------- Buyer side: Vendors & Summon ----------
+@api_router.get("/vendors/nearby")
+async def vendors_nearby(lat: float = -6.2088, lng: float = 106.8456):
+    vendors = await db.vendors.find({}, {"_id": 0}).to_list(200)
+    for v in vendors:
+        v["distance_km"] = haversine_km(lat, lng, v["lat"], v["lng"])
+    vendors.sort(key=lambda x: x["distance_km"])
+    return vendors
+
+
+@api_router.get("/vendors/{vendor_id}")
+async def get_vendor(vendor_id: str):
+    v = await db.vendors.find_one({"id": vendor_id}, {"_id": 0})
+    if not v:
+        raise HTTPException(404, "Pedagang tidak ditemukan")
+    return v
+
+
+def summon_status(created_at_iso, eta_min):
+    created = datetime.fromisoformat(created_at_iso)
+    elapsed = (datetime.now(timezone.utc) - created).total_seconds()
+    total = max(eta_min, 1) * 60
+    if elapsed < 6:
+        return {"stage": "menunggu", "label": "Menunggu konfirmasi pedagang...", "progress": 0, "eta_remaining_min": eta_min}
+    if elapsed >= total + 6:
+        return {"stage": "tiba", "label": "Pedagang telah tiba di lokasimu!", "progress": 1, "eta_remaining_min": 0}
+    progress = min(1, (elapsed - 6) / total)
+    remaining = max(1, math.ceil((total - (elapsed - 6)) / 60))
+    return {"stage": "menuju", "label": "Pedagang sedang menuju lokasimu", "progress": round(progress, 3), "eta_remaining_min": remaining}
+
+
+@api_router.post("/summons")
+async def create_summon(data: SummonCreate):
+    vendor = await db.vendors.find_one({"id": data.vendor_id}, {"_id": 0})
+    if not vendor:
+        raise HTTPException(404, "Pedagang tidak ditemukan")
+    if vendor["type"] != "keliling":
+        raise HTTPException(400, "Hanya pedagang keliling yang bisa dipanggil")
+    if not vendor.get("is_online", True):
+        raise HTTPException(400, "Pedagang sedang tidak aktif")
+    summon = {
+        "id": new_id(),
+        "vendor_id": data.vendor_id,
+        "buyer_lat": data.buyer_lat,
+        "buyer_lng": data.buyer_lng,
+        "note": data.note,
+        "created_at": now_iso(),
+        "cancelled": False,
+    }
+    await db.summons.insert_one(dict(summon))
+    summon.pop("_id", None)
+    summon["vendor"] = vendor
+    summon["status"] = summon_status(summon["created_at"], vendor.get("eta_min", 5))
+    return summon
+
+
+@api_router.get("/summons/{summon_id}")
+async def get_summon(summon_id: str):
+    s = await db.summons.find_one({"id": summon_id}, {"_id": 0})
+    if not s:
+        raise HTTPException(404, "Panggilan tidak ditemukan")
+    vendor = await db.vendors.find_one({"id": s["vendor_id"]}, {"_id": 0})
+    s["vendor"] = vendor
+    if s.get("cancelled"):
+        s["status"] = {"stage": "batal", "label": "Panggilan dibatalkan", "progress": 0, "eta_remaining_min": 0}
+    else:
+        s["status"] = summon_status(s["created_at"], (vendor or {}).get("eta_min", 5))
+    return s
+
+
+@api_router.post("/summons/{summon_id}/cancel")
+async def cancel_summon(summon_id: str):
+    s = await db.summons.find_one({"id": summon_id}, {"_id": 0})
+    if not s:
+        raise HTTPException(404, "Panggilan tidak ditemukan")
+    await db.summons.update_one({"id": summon_id}, {"$set": {"cancelled": True}})
+    return {"ok": True}
 
 
 @api_router.post("/seed")
