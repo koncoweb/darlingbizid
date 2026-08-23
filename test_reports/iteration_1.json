@@ -1,0 +1,50 @@
+{
+  "summary": "Full backend + frontend E2E test of Darling Pedagang MVP. Backend: 18 pytest cases across supplies/products(BoM estimation)/sales/finance/dashboard/profile/seed -> 18/18 pass (must run serially with -n 0; xdist parallelism causes cross-test interference on shared seed data). Frontend: Beranda, Stok (supply+product CRUD), Kasir POS checkout with BoM stock deduction, Keuangan (chart+tx CRUD), Profil (Google Map + persistence) all functionally verified. ONE critical UI defect: the floating action buttons (add-item-fab on Stok, add-tx-fab on Keuangan) are overlapped by the fixed BottomNav, so a normal user tap on the FAB center hits the nav instead - the FAB is effectively unclickable/misfires (a force-click on FAB center navigated to Profil).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/sales", "issue": "No stock validation - sale is accepted and supply stock goes negative even when BoM ingredients are insufficient (no 400 / no stock guard). Estimation then shows 0 while stock is negative."},
+      {"endpoint": "POST /api/sales", "issue": "cash_received < total is silently accepted (change clamped to 0) instead of rejecting with 400; only the frontend blocks it."},
+      {"endpoint": "GET /api/finance/transactions", "issue": "Default limit=100 will silently truncate history as data grows; no pagination metadata."},
+      {"endpoint": "POST /api/supplies, POST /api/products, POST /api/finance/transactions", "issue": "No value validation: negative stock/price/amount and arbitrary type strings (e.g. type='foo') are accepted (Pydantic has no ge=0 / Literal constraints)."},
+      {"endpoint": "POST /api/supplies|products", "issue": "Returns 200 instead of 201 for resource creation."},
+      {"endpoint": "GET /api/dashboard/summary, /api/finance/summary", "issue": "Day bucketing uses UTC date; for WIB (UTC+7) vendors 'Penjualan Hari Ini' will roll over at 07:00 local time."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Stok FAB / BottomNav", "issue": "CRITICAL: FAB is unclickable. Measured on 390x844: FAB rect top=764 bottom=820, BottomNav top=779; document.elementFromPoint at FAB center returns the BottomNav icon svg. Playwright normal click times out ('nav subtree intercepts pointer events') and a force click activated the nav 'Profil' item. Root cause: FAB wrapper is 'fixed bottom-20 ... ' with zero height and the button is 'absolute right-4' with no bottom offset, so the 56px button grows downward from the bottom-20 line into the nav area (nav has z-40 vs wrapper z-30). Fix: give the button 'bottom-0' inside the wrapper (or raise wrapper to bottom-24 + z-50).", "selector": "[data-testid=\"add-item-fab\"]", "priority": "HIGH"},
+      {"component": "Keuangan FAB", "issue": "Same overlap defect - add-tx-fab center is covered by BottomNav (top=764/bottom=820 vs nav top=779).", "selector": "[data-testid=\"add-tx-fab\"]", "priority": "HIGH"},
+      {"component": "Stok delete buttons", "issue": "delete-supply-<id> / delete-product-<id> delete immediately with no confirmation dialog - easy accidental data loss on a mobile list.", "selector": "[data-testid^=\"delete-supply-\"]", "priority": "MEDIUM"},
+      {"component": "Keuangan transaction list", "issue": "Amounts use rupiahShort so Rp 17.500 renders as '-Rp 18rb' (rounded). Misleading for a bookkeeping list; show exact rupiah.", "selector": "[data-testid^=\"tx-item-\"]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Stok / Keuangan", "issues": ["FAB visually clipped behind bottom navigation bar (only top ~15px visible)"]},
+      {"screen": "Kasir cart sheet", "issues": ["Checkout closes the sheet before the API resolves; if /api/sales fails the user only sees a toast with the cart already reset (cart is cleared only on success, but sheet close is unconditional) - acceptable but slightly confusing"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix FAB z-index/positioning so add-item-fab and add-tx-fab are tappable above BottomNav (add bottom-0 to the absolute button or move wrapper above nav)",
+    "Add confirmation before deleting supplies/products (and transactions)",
+    "Add stock-availability validation in POST /api/sales (reject or warn instead of negative stock)",
+    "Add Pydantic constraints (amount/stock/price >= 0, Literal for type/category) and reject cash_received < total",
+    "Consider local (Asia/Jakarta) timezone for daily aggregation in dashboard/finance summaries",
+    "Show exact rupiah in Keuangan transaction rows instead of rounded rupiahShort"
+  ],
+  "critical_code_review_comments": [
+    "Stok.jsx line ~260: FAB wrapper has no height; child button 'absolute right-4' without bottom offset overflows into BottomNav (z-40) -> pointer events intercepted. Same pattern in Keuangan.jsx line ~97.",
+    "server.py create_sale: decrements stock unconditionally with $inc and does not check availability; also continues silently when product_id is unknown (sale total counts the item but no BoM deduction).",
+    "server.py: all writes use whole-document $set merges; fine for MVP but PUT is not partial-update safe (missing fields are reset to model defaults).",
+    "Frontend uses qc.invalidateQueries() with no key - invalidates the entire cache on every mutation; acceptable for MVP but noisy."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "100% (18/18 serial)", "frontend": "90% - all flows work; FAB tap blocked by nav overlay"},
+  "seed_data_creation": "Used built-in seed. Created and deleted TEST_ supplies/products/transactions; performed 1 real POS sale (2x Bakso Urat, Rp 24.000) to verify BoM deduction (Daging Sapi Giling 5000 -> 4840 = exactly 160g) then restored state via POST /api/seed.",
+  "should_call_test_agent_after_fix": true,
+  "should_main_agent_self_test": false,
+  "test_credentials": "N/A - app has no auth",
+  "context_for_next_testing_agent": "Backend suite at /app/backend/tests/backend_test.py MUST be run with 'pytest tests/backend_test.py -n 0' (pytest.ini forces xdist; parallel runs interfere because TestSeed wipes shared data). Verified working E2E: dashboard summary, supply CRUD, product CRUD with BoM row, POS cart +/-, cash input, checkout modal (total/tunai/kembalian), stock deduction, finance tx add/delete + saldo recompute, 7-day recharts bar chart (14 rects), Profil form persistence across reload and Google Map (.gm-style present, marker draggable). Workaround used for the FAB overlap bug: page.click(selector, position={'x':28,'y':5}) clicks the visible top strip - remove once the FAB z-index/position is fixed.",
+  "rca_of_the_issue": "FAB unclickable: in Stok.jsx/Keuangan.jsx the FAB container is 'fixed bottom-20 ... z-30 pointer-events-none' with zero height and the button is 'absolute right-4' with no top/bottom, so the 56px-high button renders downward from the bottom-20 anchor (top=764, bottom=820) while BottomNav (z-40, top=779) covers its lower 41px including the center point; hit-testing therefore resolves to the nav. Repro: open /stok on 390x844 and tap the FAB center -> navigation changes instead of opening the form sheet."
+}
