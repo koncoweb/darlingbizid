@@ -17,8 +17,8 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - Sample data: Yes (seeded).
 
 ## Architecture
-- Backend: FastAPI + MongoDB (motor). UUID string ids, ISO datetime strings. Routes under /api.
-- Frontend: React 19 + react-router + react-query + Tailwind + shadcn, Phosphor icons, Recharts, @react-google-maps/api. Mobile-first (max-w-md), bottom nav 5 tabs.
+- Backend: **InsForge only** (Postgres + RLS + Auth). Frontend React talks directly to InsForge via `@insforge/sdk`. FastAPI + MongoDB has been removed.
+- Frontend: React 19 + react-router + react-query + Tailwind + shadcn, Phosphor icons, Recharts, @react-google-maps/api. Mobile-first (max-w-md), buyer bottom nav 4 tabs.
 
 ## Data Models
 - Supply (bahan baku): name, category, unit, stock, min_stock, cost_per_unit
@@ -72,7 +72,7 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - **Default = Pembeli.** Homepage `/` kini **feed video pendek** (`VideoFeed.jsx`) dari `video_promo` (9 video Cloudinary), snap vertikal, autoplay-on-view, like (`video_likes` RLS own, trigger update like_count), tombol "Lihat di Peta".
 - **Buyer bottom nav** (`BuyerBottomNav`): Video `/` · Peta `/pembeli` · Borong `/pembeli/borong` · Akun `/akun`.
 - **Akun** (`/akun`): status login/profil; jika sudah punya lapak → tombol "Panel Pedagang"; jika belum → "Buka Lapak / Jadi Pedagang".
-- **Panel Pedagang = fitur sekunder** (role pedagang), `/pedagang` dengan bottom nav sendiri: **Pesanan** (Panggilan + Pesanan Borong, InsForge), **Kasir** (legacy POS), **Stok** (legacy Bahan Baku + Resep/BoM), **Keuangan** (legacy), **Lapak** (profil InsForge + Menu). Legacy Kasir/Stok/Keuangan (FastAPI+Mongo) kini menyatu di panel dalam satu akun login.
+- **Panel Pedagang = fitur sekunder** (role pedagang), `/pedagang` dengan bottom nav sendiri: **Pesanan** (Panggilan + Pesanan Borong), **Kasir** (POS InsForge), **Laporan** (omzet), **Lapak** (profil + Menu). Semua InsForge.
 - Terverifikasi (Playwright): home 9 slide video + nav; login pedagang dari Akun → panel; Kasir tampil 4 produk, Stok 12 bahan; semua tab jalan tanpa error.
 
 ## Roadmap berikutnya (sesuai arahan user)
@@ -96,3 +96,8 @@ Small "Pedagang" app for Indonesian street food vendors (pedagang keliling: gero
 - "Ikut Patungan" (butuh login) → sheet pilih jumlah porsi → insert `pesanan_darmaji` (RLS pembeli_id=auth.uid()) + `item_pesanan` dari `paket_borong_menu`. Progress bar update optimistis (kolom `terambil` hanya bisa diubah pedagang via RLS).
 - Entry point: banner gradient "🍱 Paket Borong" di bottom sheet peta pembeli.
 - Terverifikasi: 4 paket tampil, join → pesanan+item ter-insert lolos RLS (akun buyer.test).
+
+## Hapus FastAPI (branch `removafastapi` — 2026-08)
+- Direktori `backend/` (FastAPI + Mongo + pytest) dihapus.
+- Halaman POS lama `frontend/src/pages/{Beranda,Stok,Kasir,Keuangan,Profil}.jsx` dan `BottomNav` 5-tab dihapus (tidak pernah di-route dari `App.js`).
+- Axios client `REACT_APP_BACKEND_URL` dihapus dari `lib/data.js`. Frontend hanya `@insforge/sdk`.
