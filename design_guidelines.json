@@ -3,65 +3,67 @@
   "typography": {
     "headings": "Outfit",
     "body": "DM Sans",
-    "notes": "Use Outfit for friendly, readable headings. DM Sans for dense data and numbers in the POS/Finance sections. Keep letter-spacing tight on headings."
+    "notes": "Outfit for headings (Darling wordmark, sheet titles). DM Sans for list copy, distances, prices. Tight letter-spacing on headings."
   },
   "colors": {
     "primary": "#FF6B00",
     "primary_hover": "#E66000",
     "secondary": "#22C55E",
-    "background": "#F9FAFB",
-    "surface": "#FFFFFF",
-    "text_primary": "#111827",
-    "text_secondary": "#4B5563",
-    "border": "#E5E7EB",
-    "success": "#10B981",
+    "background": "#F7F3EE",
+    "surface": "#FFFDF9",
+    "text_primary": "#1C1917",
+    "text_secondary": "#78716C",
+    "border": "#E8E0D6",
+    "success": "#22C55E",
     "danger": "#EF4444",
-    "warning": "#F59E0B"
+    "warning": "#F59E0B",
+    "pin_keliling": "#FF6B00",
+    "pin_menetap": "#22C55E",
+    "pin_offline": "#9CA3AF",
+    "pin_buyer": "#2563EB"
   },
   "visual_enhancers": {
-    "borders": "1px solid #E5E7EB on all cards. High contrast borders for outdoor visibility.",
-    "shadows": "Very subtle or none. Rely on borders for separation to ensure readability in bright sunlight.",
-    "radius": "rounded-2xl for main cards, rounded-xl for inner elements and buttons."
+    "borders": "1px solid #E8E0D6 on cards. High contrast for outdoor sunlight. Map overlays use solid surface (#FFFDF9), never backdrop-blur over the map.",
+    "shadows": "Very subtle or none. Rely on borders for separation.",
+    "radius": "rounded-xl for map chrome and sheets, rounded-full for filter chips and locate."
   },
   "grids": {
-    "mobile_layout": "Strict mobile-first. The app should have a fixed bottom navigation bar (pb-20 on main container). Layout is typically 1 column full width with generous padding (p-4 or p-6). Desktop should simulate mobile view (max-w-md mx-auto).",
-    "bento_dashboard": "On the home tab, use a tight dense grid for quick stats: grid-cols-2 gap-4. Sales today spanning full width (col-span-2)."
+    "mobile_layout": "Strict mobile-first. max-w-md mx-auto, full-viewport map. Buyer bottom nav 4 tabs (Video, Peta, Borong, Akun) on CRA routes that are not the map. Map screen has no bottom nav — overlay chrome on the map instead.",
+    "map": "Google Maps fills the screen. Top search/filter card and bottom Terdekat sheet overlay the map. Locate button sits above the sheet, not over the first vendor card."
   },
   "components_strategy": {
-    "buttons": "Pill-shaped (rounded-full) or highly rounded (rounded-xl) for primary actions. Large tap targets (min-h-[48px]).",
-    "cards": "Cardless or flat cards with 1px border. No glassmorphism (too low contrast for outdoor).",
-    "navigation": "Bottom navigation bar fixed to bottom with 5 tabs: Beranda, Stok, Kasir, Keuangan, Profil. Use Phosphor Icons.",
-    "inputs": "Large, touch-friendly inputs. Background gray-50, border-gray-200, focus:border-primary focus:ring-1 focus:ring-primary.",
-    "tabs": "Pill-shaped segmented controls for switching between 'Bahan Baku' and 'Resep' in Inventory."
+    "buttons": "Pill-shaped (rounded-full) or rounded-xl. Large tap targets (min-h-[44px], prefer 48px).",
+    "cards": "Flat cards with 1px border. No glassmorphism over the map.",
+    "navigation": "Buyer: Video / Peta / Borong / Akun. Pedagang panel (secondary): Pesanan, Kasir, Laporan, Lapak.",
+    "map_pins": "Teardrop SVG on Google Maps: orange #FF6B00 keliling online, gray #9CA3AF keliling offline, green #22C55E menetap, blue #2563EB buyer dot.",
+    "inputs": "Search field inside the map overlay. Large, touch-friendly.",
+    "tabs": "Pill chips for Semua / Bisa dipanggil / Menetap on the map."
   },
   "motion": {
-    "transitions": "Fast and snappy. 150ms ease-in-out for buttons. Slide-up animations for bottom sheets (keranjang POS).",
-    "hover_states": "Since it's mobile-first, rely more on active states (scale down slightly on tap `active:scale-95`)."
+    "transitions": "Fast 150ms on chips and cards (transform/scale only, never transition:all). Bottom sheets slide up. Do not refit the map camera on every filter/search keystroke.",
+    "hover_states": "Mobile-first: active:scale-95."
   },
   "accessibility": {
-    "contrast": "Must pass APCA for outdoor sunlight usage. Do not use light gray text on white background.",
-    "touch_targets": "Minimum 48x48px for all clickable elements.",
-    "testing": "All interactive elements must have data-testid attributes."
+    "contrast": "Must pass outdoor sunlight contrast. Do not use light gray text on white.",
+    "touch_targets": "Minimum 44x44px, prefer 48x48px.",
+    "testing": "Interactive map chrome must have data-testid (seller-map, vendor-search, filter-*, locate-me, vendor-list, vendor-sheet)."
   },
   "instructions_to_main_agent": [
-    "Build a PWA-style mobile web app. Container must simulate a mobile app layout (max-w-md mx-auto min-h-screen bg-white relative overflow-hidden) for desktop view.",
-    "Use Phosphor Icons (@phosphor-icons/react) for all icons.",
-    "The UI is exclusively in Bahasa Indonesia.",
-    "Dashboard (Beranda) should show Ringkasan (Penjualan Hari Ini, Saldo Kas) and alert for Stok Menipis.",
-    "Inventory (Stok) needs 2 parts: Bahan Baku (raw materials) and Resep/BOM (linking materials to a menu item).",
-    "POS (Kasir) must have a grid of menu items, a cart (keranjang), and a simple cash payment checkout bottom sheet.",
-    "Finance (Keuangan) is a simple list of Pemasukan/Pengeluaran with a basic chart if possible (use Recharts).",
-    "Profile (Profil) should include a Google Maps placeholder or interactive map to set 'Lokasi Gerobak/Warung'.",
-    "DO NOT use transparent backgrounds on elements that overlap content.",
-    "Use Sonner for toast notifications (e.g., 'Pembayaran Berhasil', 'Stok Diperbarui').",
-    "Avoid the generic Shadcn 'Vercel' look by applying the custom colors, tight border radius, and removing deep shadows."
+    "Buyer-first PWA. Container: max-w-md mx-auto h-dvh relative overflow-hidden.",
+    "Maps MUST be Google Maps JavaScript API with REACT_APP_GOOGLE_MAPS_API_KEY / VITE_GOOGLE_MAPS_API_KEY. Do not use Leaflet/OSM for the buyer map.",
+    "UI exclusively in Bahasa Indonesia.",
+    "Live vendor data from InsForge tables pedagang + menu. Do not mock coordinates.",
+    "Map viewing does not require login. Summon / borong does.",
+    "Do not use backdrop-filter or translucent chrome over the moving map.",
+    "Use Sonner for toasts on the CRA app.",
+    "Avoid the generic Shadcn Vercel look: Darling orange, warm paper background, Outfit + DM Sans."
   ],
   "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
-    "Do not use generic centered layouts, use mobile-app like structural layout (Header, Scrollable Content, Bottom Nav).",
-    "Ensure crisp edges via semi-transparent borders. Nested radii: child <= parent.",
-    "All interactions need micro-animations (active:scale-95).",
-    "Create depth through z-index hierarchy (e.g., sticky header, fixed bottom nav, modal bottom sheets).",
-    "NEVER use placeholder AI emojis for icons. Always use Phosphor Icons."
+    "Mobile-app layout (map canvas, overlay chrome, sheets). Desktop is a centered phone column.",
+    "Crisp edges via borders. Nested radii: child <= parent.",
+    "Micro-animations: active:scale-95 with explicit transition-transform.",
+    "z-index: map < overlays < vendor sheet.",
+    "Never use placeholder AI emojis for map pins or nav icons."
   ],
   "image_urls": {
     "profile_header": {
