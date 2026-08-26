@@ -20,3 +20,13 @@ Key patterns:
 - Reference users with `auth.users(id)`; use `auth.uid()` in RLS policies.
 - For storage uploads, persist both the returned `url` and `key`.
 <!-- INSFORGE:END -->
+
+Baca lengkap: [`docs/AGENTS.md`](docs/AGENTS.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/README.md`](docs/README.md)
+
+## Keputusan ringkas
+
+- InsForge only — bukan Supabase/Firebase
+- Fokus **pembeli**; app pedagang terpisah; notifikasi ditunda; bayar tunai
+- Peta Google Maps JS, bukan Leaflet
+- Pedagang sudah diketahui → `/lapak/:id`, bukan list katalog
+- Patungan → RPC `ikut_paket_borong`, bukan insert `pesanan_darmaji` langsung
