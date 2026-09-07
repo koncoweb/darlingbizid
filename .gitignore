@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+ui/node_modules/
+
+# Build & dev output
+.mastra/
+dist/
+ui/dist/
+output/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Storage & data
+mastra.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# GAS workspace (generated project files)
+gas-workspace/
+src/mastra/public/gas-workspace/
+
+# Logs
+*.log
+backend.log
+ui/frontend.log
+
+# OS / editor
+.DS_Store
+Thumbs.db

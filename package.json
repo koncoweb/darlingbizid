@@ -1,0 +1,35 @@
+{
+  "name": "bolo",
+  "version": "1.0.0",
+  "description": "Agent AI serba bisa membantumu dari koncoweb",
+  "type": "module",
+  "scripts": {
+    "dev": "mastra dev",
+    "start": "node dist/mastra/index.js",
+    "build": "tsc",
+    "lint": "eslint . --ext .ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@ai-sdk/react": "^4.0.93",
+    "@mastra/ai-sdk": "^1.10.0",
+    "@mastra/client-js": "^1.43.0",
+    "@mastra/core": "^1.63.2",
+    "@mastra/libsql": "^1.22.3",
+    "@mastra/memory": "^1.28.2",
+    "@types/node": "^26.2.0",
+    "ai": "^7.0.90",
+    "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
+    "mastra": "^1.27.2",
+    "tsx": "^4.23.11",
+    "typescript": "^7.0.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/dotenv": "^6.1.1"
+  }
+}
